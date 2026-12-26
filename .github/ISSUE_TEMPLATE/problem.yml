@@ -1,0 +1,28 @@
+name: Something isn't working
+description: A photo won't add, a page looks wrong, or anything else that broke.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you tap, and what did you see? A screenshot helps a lot.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Which phone or computer, and which browser?
+      placeholder: iPhone 15, Safari
+    validations:
+      required: true
+  - type: dropdown
+    id: home
+    attributes:
+      label: Do you open it from your Home Screen?
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
+  - type: markdown
+    attributes:
+      value: Issues are public, so please leave out anything private, including backup files.

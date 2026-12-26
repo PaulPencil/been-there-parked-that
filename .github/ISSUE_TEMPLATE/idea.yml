@@ -1,0 +1,10 @@
+name: I have an idea
+description: Something that would make your map or album better.
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like it to do?
+      placeholder: On our last trip I wished it could...
+    validations:
+      required: true

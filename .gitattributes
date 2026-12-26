@@ -1,0 +1,8 @@
+* text=auto
+# Count the code that people wrote, not the map shapes and photo list
+site/app.js -linguist-generated
+site/art.js -linguist-generated
+site/map.js linguist-generated
+site/photos.js linguist-generated
+site/stickers.js linguist-generated
+docs/** linguist-documentation

@@ -1,6 +1,31 @@
 /* National Park (park sign lettering), Covered By Your Grace (handwriting), Yellowtail, Bowlby One, TT2020 (typewriter). All SIL Open Font License */
-@font-face{font-family:'National Park';font-weight:200 800;font-display:swap;src:url(/fonts/nationalpark.woff2) format('woff2')}
-@font-face{font-family:'Grace';font-weight:400;font-display:swap;src:url(/fonts/grace.woff2) format('woff2')}
-@font-face{font-family:'Yellowtail';font-weight:400;font-display:swap;src:url(/fonts/yellowtail.woff2) format('woff2')}
-@font-face{font-family:'Bowlby';font-weight:400;font-display:swap;src:url(/fonts/bowlby.woff2) format('woff2')}
-@font-face{font-family:'Typed';font-weight:400;font-display:swap;src:url(/fonts/typed.woff2) format('woff2')}
+@font-face {
+  font-family: 'National Park';
+  font-weight: 200 800;
+  font-display: swap;
+  src: url(/fonts/nationalpark.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Grace';
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/grace.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Yellowtail';
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/yellowtail.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Bowlby';
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/bowlby.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Typed';
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/typed.woff2) format('woff2');
+}
