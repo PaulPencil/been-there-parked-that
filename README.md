@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://been-there-parked-that.paulio.workers.dev"><img src="https://been-there-parked-that.paulio.workers.dev/readme/hero.jpg" width="100%" alt="Been there, parked that. Your RV, every state, in your own photos. A handmade photo album lies open on a 1920 road map, with a postcard from Oregon and old stamps."></a>
+  <a href="https://been-there-parked-that.paulio.workers.dev"><img src="https://been-there-parked-that.paulio.workers.dev/readme/hero-2.jpg" width="100%" alt="Been there, parked that. Every state you’ve been to, in your own photos. A handmade photo album lies open on a 1920 road map, with a postcard from Oregon and old stamps."></a>
 </p>
 
 <p align="center">
@@ -7,13 +7,13 @@
 </p>
 <p align="center"><b><a href="https://been-there-parked-that.paulio.workers.dev">been-there-parked-that.paulio.workers.dev</a></b><br><a href="#pocket">Put it on your phone</a> &nbsp;|&nbsp; <a href="#hood">Look under the hood</a></p>
 
-You name your RV, add photos from your trips, and every state you've parked in fills with your own picture. All of those photos also go into an album that looks like somebody made it at the kitchen table.
+Name a map after your RV, your car or your family, add photos from your trips, and every state you've been to fills with your own picture. All of those photos also go into an album that looks like somebody made it at the kitchen table.
 
 <p align="center"><img src="https://been-there-parked-that.paulio.workers.dev/readme/plates.webp" width="100%" alt="Four license plates. Free: always, no account needed. 50 states: Alaska and Hawaii too. Zero cloud: photos are saved on your device. Offline: works at any campsite."></p>
 
 <p><img src="https://been-there-parked-that.paulio.workers.dev/readme/road-desert.svg" width="100%" alt=""></p>
 
-<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/steps.webp" width="100%" alt="How it works. An album page with three taped-in pictures of the site. Name your RV. Add photos and slide each one into its state. Watch the map fill up."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/steps-2.webp" width="100%" alt="How it works. An album page with three taped-in pictures of the site. Name your map. Add photos and slide each one into its state. Watch the map fill up."></p>
 
 Add a whole trip at once if you like. Photos that remember where they were taken go to the right state by themselves, and the site asks about the ones that don't.
 
