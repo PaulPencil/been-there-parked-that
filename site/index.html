@@ -161,6 +161,7 @@ footer p{max-width:74ch}label.link{display:inline-grid;align-items:center;positi
 <section id="album"><div class="top"><h2>The album</h2><button class="link" id="deco" aria-pressed="false">Decorate</button></div>
 <div id="book" tabindex="0" role="group" aria-label="Photo album. Use the arrow keys to turn pages."><div id="under"></div></div>
 <div class="bar"><button class="step" id="prev"></button><span id="at" aria-live="polite"></span><button class="step" id="next"></button></div>
+<div id="takeRow" hidden><button class="step" id="take">Save or share the album</button></div>
 <div id="safe" hidden><p id="safeText"></p><button class="link" data-backup>Save a backup</button></div>
 <div id="tray" hidden><div id="tools"></div><div id="mixes"></div><div id="kit"></div><div id="papers"><label class="tick"><input type="checkbox" id="faded" checked>Old photo colors</label></div></div></section>
 <section id="states" hidden><h2>Where have you been?</h2><div id="list"></div></section>
@@ -172,7 +173,7 @@ footer p{max-width:74ch}label.link{display:inline-grid;align-items:center;positi
 #undo .link{text-decoration-color:currentColor}@media(max-width:380px){#adjust>.row{gap:4px 14px}#adjust .sign{padding:8px 14px}}@media(max-width:860px){#undo{z-index:10}main:has(.sheet)~#undo{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}}
 dialog{border:0;padding:clamp(18px,3vw,30px);border-radius:8px;background:var(--bg);color:var(--ink);width:min(820px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 dialog::backdrop{background:#10130ed9}
-#bk{max-width:560px}#bk h2{font-size:32px;margin-bottom:10px}#bkFile{margin-top:14px;padding:12px 16px;border-radius:6px;background:var(--land);overflow-wrap:anywhere}#bkSteps{margin:16px 0;padding-left:1.4em;display:grid;gap:8px;font-weight:600}#bkGo:disabled{opacity:.6;cursor:default}#shape{cursor:pointer}#shape svg{display:block;width:100%;height:min(260px,27dvh)}#card .step{justify-content:center}#topTip{margin-bottom:8px}#topTip b{display:block}#tops{display:flex;gap:10px;overflow-x:auto;padding:5px 5px 10px;margin:-5px -5px 0;scrollbar-width:thin}#tops button{flex:none;width:76px;height:76px;padding:0;border:0;border-radius:5px;background:var(--land)}#tops img{display:block;width:100%;height:100%;object-fit:cover;border-radius:5px}#tops [aria-pressed=true]{outline:4px solid var(--mark);outline-offset:1px}
+#takeRow{display:flex;justify-content:center;margin-top:16px}#takeRow[hidden]{display:none}.picks{display:grid;gap:12px}.picks button{display:grid;gap:2px;padding:14px 18px;border:2px solid var(--soft);border-radius:8px;background:none;text-align:left}.picks button:hover{border-color:var(--ink)}.picks b{font-size:21px}.quiet{margin-top:14px;color:var(--soft)}#takeText,#takeWhat{font-size:21px;font-weight:700}#takeHow{margin-top:6px}progress{display:block;width:100%;height:14px;margin-top:14px;accent-color:var(--sign)}#tip{max-width:480px}#tip ol{margin:16px 0 0;padding-left:1.4em;display:grid;gap:8px;font-weight:600}#takeBox{max-width:560px}#takeBox h2,#tip h2{font-size:32px;margin-bottom:14px}#bk{max-width:560px}#bk h2{font-size:32px;margin-bottom:10px}#bkFile{margin-top:14px;padding:12px 16px;border-radius:6px;background:var(--land);overflow-wrap:anywhere}#bkSteps{margin:16px 0;padding-left:1.4em;display:grid;gap:8px;font-weight:600}#bkGo:disabled{opacity:.6;cursor:default}#shape{cursor:pointer}#shape svg{display:block;width:100%;height:min(260px,27dvh)}#card .step{justify-content:center}#topTip{margin-bottom:8px}#topTip b{display:block}#tops{display:flex;gap:10px;overflow-x:auto;padding:5px 5px 10px;margin:-5px -5px 0;scrollbar-width:thin}#tops button{flex:none;width:76px;height:76px;padding:0;border:0;border-radius:5px;background:var(--land)}#tops img{display:block;width:100%;height:100%;object-fit:cover;border-radius:5px}#tops [aria-pressed=true]{outline:4px solid var(--mark);outline-offset:1px}
 #adjust{width:min(680px,calc(100vw - 24px))}#adjust.two{width:min(1080px,calc(100vw - 24px))}#adjust h2{font-size:clamp(28px,3vw,36px)}#adjust h3{font-size:20px;margin-bottom:8px}
 .adjTop{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{min-height:48px;padding:4px 16px;border:2px solid var(--soft);border-radius:8px;background:none;font-weight:700}.seg button:hover{border-color:var(--ink)}.seg [aria-pressed=true]{background:var(--sign);border-color:var(--sign);color:#fff}
@@ -195,6 +196,11 @@ dialog::backdrop{background:#10130ed9}
 <div class="zoom"><button class="step" id="zoomOut" aria-label="Zoom out"></button><input type="range" id="zoom" min="0" max="100" step="1" aria-label="Zoom"><button class="step" id="zoomIn" aria-label="Zoom in"></button></div><div class="pairs"><button class="step" id="flip"></button><button class="step" id="turnR"></button></div><div class="seg" id="adjShape"></div></div>
 <div id="adjMap"><h3>On your map</h3><svg id="mini" viewBox="0 0 975 610" aria-hidden="true"></svg></div></div>
 <div class="row"><button class="sign" id="adjDone">Done</button><button class="link" id="adjReset">Start again</button><button class="link" id="adjNo">Cancel</button></div></dialog>
+<dialog id="takeBox" aria-labelledby="takeTitle"><h2 id="takeTitle">Save or share the album</h2>
+<div id="takePick"><div class="picks"><button id="takePdf"><b>The whole album</b><span>One PDF to email or print. Pages are 8 x 10 inches.</span></button><button id="takeOne"><b>This page</b><span>A picture to post or text.</span></button><button id="takeAll"><b>Every page as a picture</b><span>For a Facebook album, or to show on a TV.</span></button></div><p class="quiet">These are for looking at. To move your map to a new phone, use “Save a backup”.</p><div class="row"><button class="link" data-shut>Not now</button></div></div>
+<div id="takeWait" hidden><p id="takeText" role="status"></p><progress id="takeBar" max="1" value="0"></progress><div class="row"><button class="link" data-shut>Cancel</button></div></div>
+<div id="takeDone" hidden><p><b id="takeWhat"></b></p><p id="takeHow"></p><div class="row"><button class="sign" id="takeGo"></button><button class="link" data-shut>Not now</button></div></div></dialog>
+<dialog id="tip" aria-labelledby="tipTitle"><h2 id="tipTitle"></h2><p id="tipWhy"></p><ol><li>Pick about 10 at a time.</li><li>Tap Done once, then wait. Tapping again makes it slower.</li><li>Stay on Wi-Fi if you can.</li></ol><div class="row"><label class="sign">Choose photos<input type="file" id="tipFile" multiple accept="image/*"></label><button class="link" id="tipNo">Not now</button></div></dialog>
 <dialog id="bk" aria-labelledby="bkTitle"><h2 id="bkTitle">Save a backup</h2><p>One file with your whole map and album. If your device is lost or cleared, this brings it all back.</p>
 <p id="bkFile"><b id="bkName"></b><span id="bkSize"></span></p><ol id="bkSteps"></ol>
 <p><b>To get it back:</b> open this site on any phone or computer, tap “Open a backup” at the bottom, and choose this file.</p>
@@ -207,6 +213,7 @@ dialog::backdrop{background:#10130ed9}
 <script src="stickers.js"></script>
 <script src="art.js"></script>
 <script src="store.js"></script>
+<script src="press.js"></script>
 <script src="site.js"></script>
 <script src="app.js"></script>
 </body></html>

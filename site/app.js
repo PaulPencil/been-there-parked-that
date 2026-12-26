@@ -86,6 +86,12 @@ async function addPhotos(files,k){
  if(S==m){if(lost&&!k&&!cur)mode='loose';if(mode=='loose')await Promise.all(m.loose.slice(0,24).map(Store.thumb));await refresh(last)}
  say(full?`This device is out of space. ${ok} of ${many(n,'photo')} fit.`:!ok?'Those files won’t open here. JPG photos work, and so do screenshots.':`${many(ok,'photo')} added${to.size>1?` to ${to.size} states`:to.size?` to ${STATES[[...to][0]].n}`:''}.${bad?` ${bad} wouldn’t open.`:''}`);
 }
+// On an iPhone the picker just sits there while photos come down from iCloud, and one that fails cancels them all
+const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1;let tipped=false,pickedAt=0;try{tipped=localStorage.getItem('tipped')=='1'}catch{}
+const tip=again=>{$('tipTitle').textContent=again?'No photos came through':'Before you pick your photos';$('tipWhy').textContent=again?'If you tapped Done, one of them probably couldn’t be downloaded from iCloud. When that happens, your iPhone cancels all of them.':'Some may be stored in iCloud. Your iPhone has to download those first, and it doesn’t show that it’s working.';$('tip').showModal()};
+document.addEventListener('click',e=>{const i=e.target;if(!apple||!(i instanceof HTMLInputElement)||i.type!='file'||!i.multiple)return;if(!tipped&&i.id!='tipFile'){e.preventDefault();return tip(false)}pickedAt=Date.now()},true);
+document.addEventListener('cancel',e=>{if(apple&&e.target instanceof HTMLInputElement&&e.target.multiple&&Date.now()-pickedAt>12000)setTimeout(()=>{if($('tip').open)$('tip').close();tip(true)})},true);
+$('tipFile').onchange=e=>{tipped=true;try{localStorage.setItem('tipped','1')}catch{}$('tip').close();addPhotos(e.target.files,cur||undefined);e.target.value=''};$('tipNo').onclick=()=>$('tip').close();
 $('many').onchange=e=>{addPhotos(e.target.files);e.target.value=''};
 $('side').addEventListener('change',async e=>{if(e.target.id!='file'||!e.target.files.length)return;if(mode!='setup')return addPhotos(e.target.files,cur);
  $('ft').textContent='Opening the photo';const n=$('rvName').value;try{rigPhoto=await Store.dataUrl(e.target.files[0]);rigRaw={src:rigPhoto};side();$('rvName').value=n}catch{$('ft').textContent='Try another photo';$('err').textContent='That file won’t open here. A JPG works, or a screenshot of the photo.';$('err').hidden=false}});
@@ -127,7 +133,7 @@ function lay(as,W,H,g,flip){const v=[0,0,-12,-6][as.length]||0,{rows,hs}=fit(as,
 // Shares a state's photos out over pages so each page's shapes sit well together, keeping their order
 function split(as){const n=as.length;if(!n)return [0];const cost=(i,c)=>{const [W,H]=i?[86,106]:[86,64],f=fit(as.slice(i,i+c),W,H,3.5);return 1+(1-f.area/(W*H))*1.5+Math.max(0,.12-f.least/(W*H))*11},best=[[0,[]]];
  for(let e=1;e<=n;e++){best[e]=[1e9,[]];for(let c=1;c<=Math.min(4,e);c++){const i=e-c;if(!i&&c>2||!best[i]||best[i][0]>1e8)continue;const t=best[i][0]+cost(i,c);if(t<best[e][0])best[e]=[t,[...best[i][1],c]]}}return best[n][1]}
-function plan(){const s=small();leaves=s?[{k:'cover'}]:[{k:'gap',gap:1},{k:'cover'},{k:'map'}];leaves.push({k:'title'});let o=0;
+function plan(s=small()){leaves=s?[{k:'cover'}]:[{k:'gap',gap:1},{k:'cover'},{k:'map'}];leaves.push({k:'title'});let o=0;
  for(const [k,v] of sorted()){if(!v.pics.length&&!(own()&&(v.when||v.what)))continue;let i=0;split(v.pics.map(p=>p.a||1.5)).forEach((c,j)=>{leaves.push({k:`${k}:${j}`,s:k,j,pics:v.pics.slice(i,i+c),i,o:o+j});i+=c});o++}
  leaves.push({k:'stamps'});if(!s&&leaves.length%2)leaves.push({k:'back'})}
 const box=(x,y,w,h)=>`left:${x.toFixed(2)}cqw;top:${y.toFixed(2)}cqw;width:${w.toFixed(2)}cqw;height:${h.toFixed(2)}cqw`;
@@ -164,7 +170,7 @@ function statePage(L){const v=S.states[L.s],m=(L.o||0)+(S.mix[L.k]||0),d=v.when,
   else h=lettering(kind,L.s,flip?39:5,5,56,flip)+stampAt(flip?9:72,8,20,flip?-5:5)+date(flip?6:67,flip?34:35,-3)+(n?pics(6,42,88,63,flip):empty)+note(v.what,8,106,84,15,false);
  }else{const typed=kind!='cut',N=STATES[L.s].n,two=kind=='cut'&&N.length>9&&N.includes(' ');h=lettering(kind,L.s,6,6,kind=='pencil'?80:86,flip)+(kind=='pencil'?date(53,5+penSize(N)*.94,-2.5):date(7,two?28.2:23.5,-1.5))+(n?pics(5,two?33.5:30.5,90,two?66:69,flip):empty)+stampAt(flip?6:75,97.5,19,flip?-6:5)+note(v.what,flip?35:4,typed?102:103,typed?61:59,typed?20:18,typed,flip?1.2:-1.4)}
  return h}
-function page(i,left){const L=leaves[i];if(!L||L.gap)return `<article class="page none${left?' l':''}"></article>`;let h='',c='';const n=Object.keys(S.states).length;
+function page(i,left,L=leaves[i]){if(!L||L.gap)return `<article class="page none${left?' l':''}"></article>`;let h='',c='';const n=Object.keys(S.states).length;
  if(L.k=='cover'){c=' cover';const f=Math.min(27,104/Math.max(3,S.name.length)*1.28);h=`<div class="gilt" style="top:${S.photo?14:34}cqw"><h3 style="font-size:${f.toFixed(1)}cqw">${esc(S.name)}</h3></div>`+(S.photo?`<div class="inset"><img src="${esc(S.photo)}" alt=""></div>`:'')+`<p class="gilt" style="top:${S.photo?101:72}cqw">${esc(span()||(own()?'Our travels':''))}</p>`}
  else if(L.k=='map')c=' road';
  else if(L.k=='title')h=`<p class="hand" style="left:8cqw;top:9cqw;font-size:9cqw;rotate:-2deg">This book belongs to</p><h3 class="hand" style="left:8cqw;top:17cqw;width:86cqw;font-size:${Math.min(26,150/Math.max(5,S.name.length)).toFixed(1)}cqw;rotate:-2.5deg">${esc(S.name)}</h3><div class="ul" style="left:9cqw;top:${(18+Math.min(26,150/Math.max(5,S.name.length))).toFixed(1)}cqw;width:62cqw">${doodle('line')}</div>${n?note(`${n} ${n==1?'state':'states'} so far.${50-n?` ${50-n} to go.`:' That’s all of them.'}`,S.photo?5:16,S.photo?98:58,S.photo?60:68,20,true,-2):''}`+(S.photo?`<div class="print" style="${box(32,50,58,53)};--r:3deg;--q:-5deg;cursor:auto"><span class="face instant"><img src="${esc(S.photo)}" alt="" style="left:2.6cqw;top:2.6cqw;width:52.8cqw;height:41.8cqw"></span><img class="tp" src="tex/tape0.webp" alt=""></div>`:'');
@@ -177,7 +183,7 @@ const nameOf=s=>STICKERS[s]?STICKERS[s][1]:s.startsWith('tape')?'Tape':s.startsW
 function hydrate(el){for(const im of el.querySelectorAll('img[data-id]'))Store.large({id:im.dataset.id,c:im.dataset.c&&im.dataset.c.split(',').map(Number),o:+im.dataset.o||0}).then(u=>{if(u)im.src=u});for(const im of el.querySelectorAll('img[data-art]')){const [a,k]=im.dataset.art.split(':');art(a,k).then(u=>{if(u)im.src=u})}}
 const pair=i=>small()?page(i):page(i,true)+page(i+1);
 const closed=()=>leaves[small()?at:at+1]&&leaves[small()?at:at+1].k=='cover';
-function bars(){const w=small()?1:2,n=leaves.length,c=closed(),b=$('next');$('prev').disabled=at<=0;b.disabled=at+w>=n;b.innerHTML=c?'Open the album':'Next'+icon('next');b.className=c?'sign':'step';$('prev').hidden=c;$('at').hidden=c;const f=small()?1:2;$('at').textContent=w==1?`Page ${at} of ${n-1}`:`Pages ${at-1} and ${at} of ${n-2}`;$('deco').textContent=deco?'Done decorating':'Decorate';$('deco').setAttribute('aria-pressed',deco);$('book').classList.toggle('shut',c)}
+function bars(){const w=small()?1:2,n=leaves.length,c=closed(),b=$('next');$('prev').disabled=at<=0;b.disabled=at+w>=n;b.innerHTML=c?'Open the album':'Next'+icon('next');b.className=c?'sign':'step';$('prev').hidden=c;$('at').hidden=c;$('takeRow').hidden=deco||!Object.keys(S.states).length;const f=small()?1:2;$('at').textContent=w==1?`Page ${at} of ${n-1}`:`Pages ${at-1} and ${at} of ${n-2}`;$('deco').textContent=deco?'Done decorating':'Decorate';$('deco').setAttribute('aria-pressed',deco);$('book').classList.toggle('shut',c)}
 function book(){plan();const w=small()?1:2,n=leaves.length;at=Math.max(0,Math.min(at-(at%w),n-1));at-=at%w;const B=$('book');B.dataset.paper=S.paper||'black';B.classList.toggle('deco',deco);B.classList.toggle('fade',S.fade!==false);const l=$('leaf');if(l)l.remove();$('under').innerHTML=pair(at);hydrate($('under'));bars();
  for(const L of leaves.slice(at+w,at+w*3)){(L.pics||[]).forEach(Store.large);if(L.s&&!L.j){art('stamp',L.s);if(((L.o||0)+(S.mix[L.k]||0))%4==0)art('card',L.s)}}if(deco)tray()}
 let turning=null;
@@ -285,6 +291,28 @@ $('book').addEventListener('pointermove',e=>{if(!drag)return;const g=drag;g.d.x=
 const drop=()=>{if(!drag)return;const {d,k,pic,moved,had}=drag;drag=null;if(pic&&!moved&&!had){delete S.lay[k][sel.p];return}if(!small()&&!pic){const n=sel.n,i=leaves.findIndex(l=>l.k==k),j=d.x>100&&i%2==0?i+1:d.x<0&&i%2?i-1:i;if(j!=i&&leaves[j]&&!leaves[j].gap){S.deco[k].splice(n,1);d.x+=j>i?-100:100;const l=S.deco[leaves[j].k]=S.deco[leaves[j].k]||[];l.push(d);sel={k:leaves[j].k,n:l.length-1};target=j}}d.x=+clamp(d.x,2,98).toFixed(1);d.y=+clamp(d.y,2,123).toFixed(1);keep();book();refocus()};
 $('book').addEventListener('pointerup',drop);$('book').addEventListener('pointercancel',drop);
 
+// The album as something to send, print or post
+function sheets(){const keepL=leaves,wasSel=sel;sel=null;plan(true);const l=[...leaves,{k:'back'}];leaves=keepL;sel=wasSel;return l}
+const findPic=async im=>{const d=im.dataset;if(d.id)return Store.large({id:d.id,c:d.c&&d.c.split(',').map(Number),o:+d.o||0});if(d.art){const [a,k]=d.art.split(':');return art(a,k)}const u=im.getAttribute('src');return u&&new URL(u,document.baseURI).href};
+const defsOf=()=>new XMLSerializer().serializeToString($('foil').closest('svg'));
+const sheet=(L,w,left)=>{const was=deco;deco=false;const html=page(0,left,L);deco=was;return Press.page(html,{paper:S.paper||'black',fade:S.fade!==false,color:getComputedStyle($('book')).getPropertyValue('--paper').trim()||'#24241f',find:findPic,slow:!window.ENC},defsOf(),w)};
+const stem=()=>S.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'Our RV',today=()=>{const d=new Date;return `${MON[d.getMonth()].slice(0,3)} ${d.getDate()} ${d.getFullYear()}`};
+const touch=()=>matchMedia('(pointer:coarse)').matches,canSend=l=>{try{return touch()&&!!navigator.canShare&&navigator.canShare({files:l})}catch{return false}};
+let making=0;
+const takeView=v=>{for(const x of ['takePick','takeWait','takeDone'])$(x).hidden=x!=v};
+$('take').onclick=()=>{if(busy)return;const two=!small()&&!closed();$('takeOne').firstElementChild.textContent=two?'These two pages':'This page';takeView('takePick');$('takeBox').showModal()};
+$('takeBox').addEventListener('close',()=>making++);for(const b of document.querySelectorAll('[data-shut]'))b.onclick=()=>$('takeBox').close();
+async function make(kind){const run=++making,name=stem(),W=1600;takeView('takeWait');$('takeText').textContent='Getting ready';try{await document.fonts.ready;
+ let files,what;const done=()=>run!=making,shot=async(L,left)=>{const c=await sheet(L,W,left),b=await Press.jpeg(c);const o={blob:b,w:c.width,h:c.height};c.width=c.height=1;return o};
+ if(kind=='one'){const l=(small()||closed()?[leaves[small()?at:at+1]]:[leaves[at],leaves[at+1]]).filter(L=>L&&!L.gap),w=l.length>1?1200:W,c=document.createElement('canvas');c.width=w*l.length;c.height=w*1.25;for(const [i,L] of l.entries()){const p=await sheet(L,w,l.length>1&&!i);c.getContext('2d').drawImage(p,i*w,0);p.width=p.height=1}if(done())return;const st=l.find(L=>L.s);
+  files=[new File([await Press.jpeg(c,.9)],`${name} ${st?STATES[st.s].n:'album'}.jpg`,{type:'image/jpeg'})];c.width=c.height=1;what='Your picture is ready.'}
+ else{const l=sheets(),out=[];for(const [i,L] of l.entries()){$('takeText').textContent=`Making page ${i+1} of ${l.length}`;$('takeBar').value=i/l.length;out.push(await shot(L));if(done())return;await new Promise(r=>setTimeout(r))}
+  if(kind=='pdf')files=[new File([await Press.pdf(out,`${S.name} RV album`)],`${name} RV album ${today()}.pdf`,{type:'application/pdf'})],what=`Your album is ready: ${out.length} pages, ${Math.max(1,Math.round(files[0].size/1e6))} MB.`;
+  else{files=out.map((o,i)=>new File([o.blob],`${name} page ${String(i+1).padStart(2,'0')}.jpg`,{type:'image/jpeg'}));what=`${files.length} pictures are ready.`;if(!canSend(files)&&files.length>1)files=[new File([await Store.zip((async function*(){for(const f of files)yield [f.name,await f.arrayBuffer()]})())],`${name} RV album pages ${today()}.zip`,{type:'application/zip'})]}}
+ if(done())return;const send=canSend(files);$('takeWhat').textContent=what;$('takeHow').textContent=send?apple&&kind!='pdf'?`To keep ${files.length>1?'them':'it'} in Photos, choose “Save ${files.length>1?files.length+' Images':'Image'}”. Or pick Facebook, Messages or Mail.`:apple?'To print it, choose Print. To keep it, choose “Save to Files”.':'Pick where to send it.':files[0].name.endsWith('.zip')?'It goes to your Downloads folder as one zip file. Open it to see the pictures.':'It goes to your Downloads folder.';
+ const go=$('takeGo');go.textContent=send?'Save or send':'Save the file';go.onclick=async()=>{go.disabled=true;try{if(send)await navigator.share({files});else await saver(files[0].name,files[0]);$('takeBox').close();say(send?'All set.':'Saved.')}catch(e){if(!e||e.name!='AbortError'&&e.code!='declined')$('takeHow').textContent='That didn’t work here. Try “This page” instead, or use a computer.'}finally{go.disabled=false}};takeView('takeDone');go.focus()}
+ catch(e){if(run!=making)return;$('takeBox').close();say('The album couldn’t be made here. Try again, or use a computer.')}}
+$('takePdf').onclick=()=>make('pdf');$('takeOne').onclick=()=>make('one');$('takeAll').onclick=()=>make('all');
 // The horn still works
 let ac;$('rig').onclick=()=>{const r=$('rig');r.classList.remove('honk');void r.offsetWidth;r.classList.add('honk');
  try{ac=ac||new AudioContext;ac.resume();for(const s of [0,.2])for(const f of [349,440]){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+s;o.type='sawtooth';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.02);g.gain.setValueAtTime(.05,t+.11);g.gain.linearRampToValueAtTime(0,t+.15);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.16)}}catch{}};
@@ -315,10 +343,9 @@ canSave(async(n,b)=>{const f=new File([b],n,{type:b.type});if(matchMedia('(point
  const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=n;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000)});
 
 // Backup: every photo, sticker and note in one file, with steps for the device they're on
-const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1;
 const canShare=()=>{try{return matchMedia('(pointer:coarse)').matches&&!!navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.zip',{type:'application/zip'})]})}catch{return false}};
-const backupName=()=>{const d=new Date;return `${mine.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'Our RV'} RV album ${MON[d.getMonth()].slice(0,3)} ${d.getDate()} ${d.getFullYear()}.zip`};
-const backupSteps=()=>canShare()?ios?['Tap “Save the file”, then “Save to Files”.','Choose iCloud Drive and tap Save. That way there’s a copy off your phone.']:['Tap “Save the file”, then choose Drive.','Tap Save. That way there’s a copy off your phone.']
+const backupName=()=>{const d=new Date;return `${mine.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'Our RV'} RV album backup ${MON[d.getMonth()].slice(0,3)} ${d.getDate()} ${d.getFullYear()}.zip`};
+const backupSteps=()=>canShare()?apple?['Tap “Save the file”, then “Save to Files”.','Choose iCloud Drive and tap Save. That way there’s a copy off your phone.']:['Tap “Save the file”, then choose Drive.','Tap Save. That way there’s a copy off your phone.']
  :matchMedia('(pointer:coarse)').matches?['Tap “Save the file”. It goes to Downloads, in your phone’s Files app.','Share it from there to Google Drive, or email it to yourself. That way there’s a copy off your phone.']
  :['Click “Save the file”. It goes to your Downloads folder.','Copy it to a USB stick or a cloud folder. That way there’s a copy off this computer.'];
 let packing=0;
