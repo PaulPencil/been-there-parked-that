@@ -3,10 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://been-there-parked-that.paulio.workers.dev"><img src="docs/b-open.webp" height="54" alt="Open the site"></a>&nbsp;&nbsp;
-  <a href="#pocket"><img src="docs/b-phone.webp" height="54" alt="Put it on your phone"></a>&nbsp;&nbsp;
-  <a href="#hood"><img src="docs/b-hood.webp" height="54" alt="Look under the hood"></a>
+  <a href="https://been-there-parked-that.paulio.workers.dev"><img src="docs/b-open.webp" height="58" alt="Open the site"></a>
 </p>
+<p align="center"><b><a href="https://been-there-parked-that.paulio.workers.dev">been-there-parked-that.paulio.workers.dev</a></b><br><a href="#pocket">Put it on your phone</a> &nbsp;|&nbsp; <a href="#hood">Look under the hood</a></p>
 
 You name your RV, add photos from your trips, and every state you've parked in fills with your own picture. All of those photos also go into an album that looks like somebody made it at the kitchen table.
 
@@ -14,17 +13,13 @@ You name your RV, add photos from your trips, and every state you've parked in f
 
 <p><img src="docs/road-desert.svg" width="100%" alt=""></p>
 
-<h2><img src="docs/h-works.webp" height="60" alt="How it works"></h2>
-
-<p><img src="docs/steps.webp" width="100%" alt="An album page with three taped-in pictures of the site. Name your RV. Add photos and slide each one into its state. Watch the map fill up."></p>
+<p><img src="docs/steps.webp" width="100%" alt="How it works. An album page with three taped-in pictures of the site. Name your RV. Add photos and slide each one into its state. Watch the map fill up."></p>
 
 Add a whole trip at once if you like. Photos that remember where they were taken go to the right state by themselves, and the site asks about the ones that don't.
 
 <p><img src="docs/road-forest.svg" width="100%" alt=""></p>
 
-<h2><img src="docs/h-album.webp" height="60" alt="The album"></h2>
-
-<p align="center"><img src="docs/album.webp" width="860" alt="The album opening and turning its pages: a cloth cover tied with cord, a 1920 road map inside the cover, then pages for New York, Maine, Virginia and Tennessee."></p>
+<p align="center"><img src="docs/album.webp" width="100%" alt="The album. The album opening and turning its pages: a cloth cover tied with cord, a 1920 road map inside the cover, then pages for New York, Maine, Virginia and Tennessee."></p>
 
 The pages lay themselves out around the shape of each photo. If you want to fuss with them, you can: drag photos around, crop or flip them, add road-sign stickers and tape, and pick one of five papers.
 
@@ -35,9 +30,7 @@ The postcards and stamps are printed from your own pictures. Every state you vis
 <p><img src="docs/road-mountains.svg" width="100%" alt=""></p>
 
 <a id="pocket"></a>
-<h2><img src="docs/h-phone.webp" height="60" alt="In your pocket"></h2>
-
-<p><img src="docs/phones.webp" width="100%" alt="Three phones showing the map, a photo cut to the shape of Utah, and an album page."></p>
+<p><img src="docs/phones.webp" width="100%" alt="In your pocket. Three phones showing the map, a photo cut to the shape of Utah, and an album page."></p>
 
 Open [the site](https://been-there-parked-that.paulio.workers.dev) on your phone, then:
 
@@ -49,26 +42,20 @@ Open [the site](https://been-there-parked-that.paulio.workers.dev) on your phone
 
 After that it opens without a signal.
 
-<h2><img src="docs/h-share.webp" height="60" alt="Pass it around"></h2>
-
-<p><img src="docs/share.webp" width="100%" alt="Album pages fanned out behind the cover, with a label that says 8 by 10 PDF."></p>
+<p><img src="docs/share.webp" width="100%" alt="Pass it around. Album pages fanned out behind the cover, with a label that says 8 by 10 PDF."></p>
 
 Save the whole album as a PDF with 8 x 10 inch pages, ready to email or print. Or save the pages as pictures for Facebook and family texts.
 
 <p><img src="docs/road-coast.svg" width="100%" alt=""></p>
 
-<h2><img src="docs/h-privacy.webp" height="60" alt="House rules"></h2>
-
-<p><img src="docs/privacy.webp" width="100%" alt="A park sign. Take only pictures. Upload nothing. No account to make. Photos never leave the device. No ads, no cookies, no tracking. Works with no signal."></p>
+<p><img src="docs/privacy.webp" width="100%" alt="House rules. A park sign. Take only pictures. Upload nothing. No account to make. Photos never leave the device. No ads, no cookies, no tracking. Works with no signal."></p>
 
 Photos are stored on your own phone or computer. The site has nowhere to send them, and its [security rules](site/_headers) stop the page from sending anything to anyone else.
 
 That also means nobody else has a copy. Use **Save a backup** after a trip and keep the file somewhere safe. It brings everything back, even on a new phone.
 
 <a id="hood"></a>
-<h2><img src="docs/h-hood.webp" height="60" alt="Under the hood"></h2>
-
-<p><img src="docs/route.webp" width="100%" alt="A route drawn on an old road map. Your photos go to store.js, which shrinks, dates and files them. Then app.js makes the map, the album and the stickers, art.js prints postcards and stamps, press.js binds the PDF, and it ends on the fridge door, or Facebook."></p>
+<p><img src="docs/route.webp" width="100%" alt="Under the hood. A route drawn on an old road map. Your photos go to store.js, which shrinks, dates and files them. Then app.js makes the map, the album and the stickers, art.js prints postcards and stamps, press.js binds the PDF, and it ends on the fridge door, or Facebook."></p>
 
 Plain HTML, CSS and JavaScript. No framework, no server code, nothing to install.
 
