@@ -10,7 +10,8 @@ const loadMap=()=>tx('m','readonly',s=>s.get('v1')).catch(()=>undefined);
 const get=async id=>mem.get(id)||await tx('p','readonly',s=>s.get(id)).catch(()=>undefined);
 const jpg=b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'}));
 
-const canvasJpeg=(im,max,q)=>new Promise((ok,no)=>{const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,z=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*z));c.height=Math.max(1,Math.round(h*z));const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{c.width=c.height=1;b?b.arrayBuffer().then(ok,no):no(new Error('picture'))},'image/jpeg',q)});
+// c is the part of the picture to keep: left, top, width and height, each as a share of the whole
+const canvasJpeg=(im,max,q,c4)=>new Promise((ok,no)=>{const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,[cx,cy,cw,ch]=c4||[0,0,1,1],w=cw*iw,h=ch*ih,z=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*z));c.height=Math.max(1,Math.round(h*z));const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,cx*iw,cy*ih,w,h,0,0,c.width,c.height);c.toBlob(b=>{c.width=c.height=1;b?b.arrayBuffer().then(ok,no):no(new Error('picture'))},'image/jpeg',q)});
 async function opened(blob){const u=URL.createObjectURL(blob),im=new Image;im.src=u;try{await im.decode()}catch(e){URL.revokeObjectURL(u);throw e}return [im,()=>URL.revokeObjectURL(u)]}
 // Shrinks a photo, which also drops hidden data such as where it was taken, then stores a large and a small copy
 async function put(file,ready){
@@ -19,11 +20,15 @@ async function put(file,ready){
   try{await tx('p','readwrite',o=>o.put(rec,id))}catch(e){if(e&&e.name=='QuotaExceededError'){e.full=true;throw e}broken=true;mem.set(id,rec)}
   T.set(id,jpg(s));return {id,a}}
  finally{done()}}
-const drop=id=>{mem.delete(id);for(const m of [T,B])if(m.has(id)){URL.revokeObjectURL(m.get(id));m.delete(id)}return tx('p','readwrite',s=>s.delete(id)).catch(()=>{})};
-const small=p=>p?p.src||T.get(p.id)||'':'';
-async function thumb(p){if(!p||p.src||T.has(p.id))return small(p);const r=await get(p.id);if(r&&!T.has(p.id))T.set(p.id,jpg(r.s));return small(p)}
-async function large(p){if(p.src)return p.src;if(B.has(p.id)){const u=B.get(p.id);B.delete(p.id);B.set(p.id,u);return u}
- const r=await get(p.id);if(!r)return '';if(B.has(p.id))return B.get(p.id);const u=jpg(r.b);B.set(p.id,u);if(B.size>30){const [k,v]=B.entries().next().value;B.delete(k);URL.revokeObjectURL(v)}return u}
+const vid=p=>p.c?p.id+'|'+p.c.join():p.id;
+const cut=async(rec,c,max,q)=>{const [im,done]=await opened(new Blob([rec.b],{type:'image/jpeg'}));try{return await canvasJpeg(im,max,q,c)}finally{done()}};
+// Forgets the made-up pictures of a photo, except the ones still in use
+const tidy=(id,use=[])=>{for(const m of [T,B])for(const [k,u] of [...m])if((k==id||k.startsWith(id+'|'))&&!use.includes(k)){URL.revokeObjectURL(u);m.delete(k)}};
+const drop=id=>{mem.delete(id);tidy(id);return tx('p','readwrite',s=>s.delete(id)).catch(()=>{})};
+const small=p=>p?p.src||T.get(vid(p))||'':'';
+async function thumb(p){if(!p||p.src||T.has(vid(p)))return small(p);const r=await get(p.id);if(r&&!T.has(vid(p))){const u=jpg(p.c?await cut(r,p.c,640,.82):r.s);if(T.has(vid(p)))URL.revokeObjectURL(u);else T.set(vid(p),u)}return small(p)}
+async function large(p){if(p.src)return p.src;const v=vid(p);if(B.has(v)){const u=B.get(v);B.delete(v);B.set(v,u);return u}
+ const r=await get(p.id);if(!r)return '';const d=p.c?await cut(r,p.c,1600,.86):r.b;if(B.has(v))return B.get(v);const u=jpg(d);B.set(v,u);if(B.size>30){const [k,o]=B.entries().next().value;B.delete(k);URL.revokeObjectURL(o)}return u}
 
 // Reads the date and place a camera wrote into the photo
 async function facts(file){try{const v=new DataView(await file.slice(0,393216).arrayBuffer()),n=v.byteLength;let o=-1;
@@ -53,6 +58,6 @@ async function unzip(file){const tail=new DataView(await file.slice(Math.max(0,f
  const n=tail.getUint16(i+10,true),sz=tail.getUint32(i+12,true),off=tail.getUint32(i+16,true),v=new DataView(await file.slice(off,off+sz).arrayBuffer()),m=new Map;let p=0;
  for(let j=0;j<n&&p+46<=v.byteLength;j++){if(v.getUint32(p)!=0x504b0102)throw new Error('zip');const L=v.getUint16(p+28,true),nm=new TextDecoder().decode(new Uint8Array(v.buffer,p+46,L)),o=v.getUint32(p+42,true);if(v.getUint16(p+10,true)==0)m.set(nm,[o,v.getUint32(p+24,true)]);p+=46+L+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
  return async nm=>{const e=m.get(nm);if(!e)return null;const h=new DataView(await file.slice(e[0],e[0]+30).arrayBuffer()),s=e[0]+30+h.getUint16(26,true)+h.getUint16(28,true);return file.slice(s,s+e[1])}}
-const peek=p=>p.src||B.get(p.id)||'';
-return {saveMap,loadMap,put,peek,drop,get,thumb,small,large,facts,stateAt,project,zip,unzip,get broken(){return broken}}
+const peek=p=>p.src||B.get(vid(p))||'';
+return {vid,tidy,saveMap,loadMap,put,peek,drop,get,thumb,small,large,facts,stateAt,project,zip,unzip,get broken(){return broken}}
 })();

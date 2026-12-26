@@ -144,7 +144,7 @@ main{display:block;padding-top:20px}
 #papers{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}#papers button{width:52px;height:52px;border:2px solid var(--soft);border-radius:8px;background:var(--c)}#papers [aria-pressed=true]{outline:3px solid var(--mark);outline-offset:3px}#papers span{font-weight:700;margin-right:6px}.tick{display:flex;align-items:center;gap:10px;min-height:52px;margin-left:14px;cursor:pointer}.tick input{width:24px;height:24px}
 #safe{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 18px;margin-top:14px;text-align:center}
 #pickers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#pickers button{position:relative;padding:0;border:0;aspect-ratio:1;background:var(--land);border-radius:4px;overflow:hidden;opacity:.4}#pickers button[aria-pressed=true]{opacity:1;outline:4px solid var(--mark);outline-offset:-4px}#pickers img{width:100%;height:100%;object-fit:cover;display:block}
-@media(max-width:860px){#kit{grid-template:repeat(2,62px)/none;grid-auto-flow:column;grid-auto-columns:62px;overflow-x:auto;margin-inline:-18px;padding:4px 18px 10px;scrollbar-width:thin}#tools:has(button){display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#tools .step{flex-direction:column;gap:2px;padding:7px 2px;font-size:16px;line-height:1.2}#papers span{flex-basis:100%}.tick{margin-left:0;flex-basis:100%}#tray{margin-top:12px}}
+@media(max-width:860px){#kit{grid-template:repeat(2,62px)/none;grid-auto-flow:column;grid-auto-columns:62px;overflow-x:auto;margin-inline:-18px;padding:4px 18px 10px;scrollbar-width:thin}#tools:has(button){display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:8px}#tools .step{flex-direction:column;gap:2px;padding:7px 2px;font-size:16px;line-height:1.2}#papers span{flex-basis:100%}.tick{margin-left:0;flex-basis:100%}#tray{margin-top:12px}}
 select{min-height:54px;font:inherit;padding:8px 12px;border:2px solid var(--soft);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
 #big{width:auto;max-width:calc(100vw - 24px)}#bigPic{display:block;max-width:100%;max-height:72dvh;margin:auto;border-radius:3px}
 #states{max-width:1360px;margin:auto;padding:30px clamp(18px,3.4vw,52px)}
@@ -172,6 +172,16 @@ footer p{max-width:74ch}label.link{display:inline-grid;align-items:center;positi
 #undo .link{text-decoration-color:currentColor}
 dialog{border:0;padding:clamp(18px,3vw,30px);border-radius:8px;background:var(--bg);color:var(--ink);width:min(820px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 dialog::backdrop{background:#10130ed9}
+#shape{cursor:pointer}#shape svg{display:block;width:100%;height:min(260px,27dvh)}#card .step{justify-content:center}
+#adjust{width:min(680px,calc(100vw - 24px))}#adjust.two{width:min(1080px,calc(100vw - 24px))}#adjust h2{font-size:clamp(28px,3vw,36px)}#adjust h3{font-size:20px;margin-bottom:8px}
+.adjTop{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{min-height:48px;padding:4px 16px;border:2px solid var(--soft);border-radius:8px;background:none;font-weight:700}.seg button:hover{border-color:var(--ink)}.seg [aria-pressed=true]{background:var(--sign);border-color:var(--sign);color:#fff}
+#adjBody{display:grid;gap:18px 30px}.two #adjBody{grid-template-columns:minmax(0,1fr) minmax(0,330px);align-items:center}
+#stage{display:block;width:100%;height:min(420px,44dvh);border-radius:6px;background:var(--bg);touch-action:none;cursor:grab;overflow:hidden}#stage:active{cursor:grabbing}#stage:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
+#mini{display:block;width:100%}:is(#stage,#mini) path{stroke:var(--bg);stroke-width:1.4;stroke-linejoin:round}:is(#stage,#mini) .o{fill:var(--land)}#mini .f{fill:var(--sign)}:is(#stage,#mini) .edge{fill:none;stroke:var(--mark);stroke-width:3;vector-effect:non-scaling-stroke}#stage .o{vector-effect:non-scaling-stroke}#mini .edge{stroke-width:2}
+#adjTip{margin-top:10px;text-align:center}.zoom{display:flex;gap:12px;align-items:center;margin:12px 0 0}.zoom input{flex:1;height:44px;accent-color:var(--sign);cursor:pointer}.zoom .step{padding:6px 13px}#adjShape{display:grid;grid-template-columns:repeat(4,1fr);margin-top:14px}#adjust>.row{position:sticky;bottom:calc(-1*clamp(18px,3vw,30px));z-index:1;margin-top:10px;padding:6px 0 12px;background:var(--bg)}
+@media(max-width:860px){.two #adjBody{grid-template-columns:1fr}#stage{height:36dvh}#mini{height:19dvh}#adjMap h3{display:none}#adjust{padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}.seg button{padding:4px 10px}#adjust>.row{bottom:-16px;padding-bottom:8px;gap:4px 18px}#adjust #adjShape button{padding:4px 2px}}
+@media(max-width:860px) and (max-height:740px){#adjust{padding-top:10px}#adjust h2{font-size:24px}#stage{height:29dvh}#mini{height:16dvh}#adjBody{gap:8px}.zoom{margin-top:6px}#adjTip{margin-top:4px}.adjTop{margin-bottom:8px}}
 #out{display:block;width:100%;border-radius:4px}dialog .row{margin-top:16px}#phone{max-width:480px}#phone h2{font-size:32px;margin-bottom:10px}#phone ol{margin:16px 0 0;padding-left:1.4em;display:grid;gap:10px;font-size:20px;font-weight:600}a.link{display:inline-grid;align-items:center;color:inherit}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7dc92"/><stop offset=".4" stop-color="#d39a2c"/><stop offset=".55" stop-color="#fbeab4"/><stop offset="1" stop-color="#b87c1e"/></linearGradient><linearGradient id="foilr" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2705c"/><stop offset=".45" stop-color="#a82c1f"/><stop offset=".6" stop-color="#ef9a86"/><stop offset="1" stop-color="#8a2016"/></linearGradient></svg>
@@ -179,6 +189,11 @@ dialog::backdrop{background:#10130ed9}
 <dialog id="share" aria-label="Your picture"><img id="out" alt="Your map as a park sign"><p id="hint" style="margin-top:14px">On a phone, press and hold the picture to save it.</p>
 <div class="row"><button class="sign" id="save" hidden>Save the picture</button><button class="link" id="shutPic">Close</button></div></dialog>
 
+<dialog id="adjust" aria-labelledby="adjTitle"><div class="adjTop"><h2 id="adjTitle">Adjust photo</h2><div class="seg" id="adjTabs"></div></div>
+<div id="adjBody"><div><svg id="stage" tabindex="0" role="group" aria-label="Your photo. Drag it, or use the arrow keys to move it."></svg><p id="adjTip"></p>
+<div class="zoom"><button class="step" id="zoomOut" aria-label="Zoom out"></button><input type="range" id="zoom" min="0" max="100" step="1" aria-label="Zoom"><button class="step" id="zoomIn" aria-label="Zoom in"></button></div><div class="seg" id="adjShape"></div></div>
+<div id="adjMap"><h3>On your map</h3><svg id="mini" viewBox="0 0 975 610" aria-hidden="true"></svg></div></div>
+<div class="row"><button class="sign" id="adjDone">Done</button><button class="link" id="adjReset">Start again</button><button class="link" id="adjNo">Cancel</button></div></dialog>
 <dialog id="phone" aria-labelledby="phoneTitle"><h2 id="phoneTitle"></h2><p id="phoneWhy"></p><ol id="phoneSteps"></ol><div class="row"><button class="sign" id="phoneOk">Got it</button><button class="link" id="phoneGo">Keep going here</button></div></dialog>
 <dialog id="big" aria-label="Photo"><img id="bigPic" alt=""><div class="row" id="bigRow"></div></dialog>
 
