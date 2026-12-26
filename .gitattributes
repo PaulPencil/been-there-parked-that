@@ -4,4 +4,4 @@ site/*.js -linguist-generated
 site/map.js linguist-generated
 site/photos.js linguist-generated
 site/stickers.js linguist-generated
-docs/** linguist-documentation
+site/readme/** linguist-documentation

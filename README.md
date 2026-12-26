@@ -1,36 +1,36 @@
 <p align="center">
-  <a href="https://been-there-parked-that.paulio.workers.dev"><img src="docs/hero.jpg" width="100%" alt="Been there, parked that. Your RV, every state, in your own photos. A handmade photo album lies open on a 1920 road map, with a postcard from Oregon and old stamps."></a>
+  <a href="https://been-there-parked-that.paulio.workers.dev"><img src="https://been-there-parked-that.paulio.workers.dev/readme/hero.jpg" width="100%" alt="Been there, parked that. Your RV, every state, in your own photos. A handmade photo album lies open on a 1920 road map, with a postcard from Oregon and old stamps."></a>
 </p>
 
 <p align="center">
-  <a href="https://been-there-parked-that.paulio.workers.dev"><img src="docs/b-open.webp" height="58" alt="Open the site"></a>
+  <a href="https://been-there-parked-that.paulio.workers.dev"><img src="https://been-there-parked-that.paulio.workers.dev/readme/b-open.webp" height="58" alt="Open the site"></a>
 </p>
 <p align="center"><b><a href="https://been-there-parked-that.paulio.workers.dev">been-there-parked-that.paulio.workers.dev</a></b><br><a href="#pocket">Put it on your phone</a> &nbsp;|&nbsp; <a href="#hood">Look under the hood</a></p>
 
 You name your RV, add photos from your trips, and every state you've parked in fills with your own picture. All of those photos also go into an album that looks like somebody made it at the kitchen table.
 
-<p align="center"><img src="docs/plates.webp" width="100%" alt="Four license plates. Free: always, no account needed. 50 states: Alaska and Hawaii too. Zero cloud: photos are saved on your device. Offline: works at any campsite."></p>
+<p align="center"><img src="https://been-there-parked-that.paulio.workers.dev/readme/plates.webp" width="100%" alt="Four license plates. Free: always, no account needed. 50 states: Alaska and Hawaii too. Zero cloud: photos are saved on your device. Offline: works at any campsite."></p>
 
-<p><img src="docs/road-desert.svg" width="100%" alt=""></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/road-desert.svg" width="100%" alt=""></p>
 
-<p><img src="docs/steps.webp" width="100%" alt="How it works. An album page with three taped-in pictures of the site. Name your RV. Add photos and slide each one into its state. Watch the map fill up."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/steps.webp" width="100%" alt="How it works. An album page with three taped-in pictures of the site. Name your RV. Add photos and slide each one into its state. Watch the map fill up."></p>
 
 Add a whole trip at once if you like. Photos that remember where they were taken go to the right state by themselves, and the site asks about the ones that don't.
 
-<p><img src="docs/road-forest.svg" width="100%" alt=""></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/road-forest.svg" width="100%" alt=""></p>
 
-<p align="center"><img src="docs/album.webp" width="100%" alt="The album. The album opening and turning its pages: a cloth cover tied with cord, a 1920 road map inside the cover, then pages for New York, Maine, Virginia and Tennessee."></p>
+<p align="center"><img src="https://been-there-parked-that.paulio.workers.dev/readme/album.webp" width="100%" alt="The album. The album opening and turning its pages: a cloth cover tied with cord, a 1920 road map inside the cover, then pages for New York, Maine, Virginia and Tennessee."></p>
 
 The pages lay themselves out around the shape of each photo. If you want to fuss with them, you can: drag photos around, crop or flip them, add road-sign stickers and tape, and pick one of five papers.
 
-<p><img src="docs/cards.webp" width="100%" alt="Greetings from New York, Arizona and Utah postcards, above a row of engraved state stamps."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/cards.webp" width="100%" alt="Greetings from New York, Arizona and Utah postcards, above a row of engraved state stamps."></p>
 
 The postcards and stamps are printed from your own pictures. Every state you visit gets a stamp.
 
-<p><img src="docs/road-mountains.svg" width="100%" alt=""></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/road-mountains.svg" width="100%" alt=""></p>
 
 <a id="pocket"></a>
-<p><img src="docs/phones.webp" width="100%" alt="In your pocket. Three phones showing the map, a photo cut to the shape of Utah, and an album page."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/phones.webp" width="100%" alt="In your pocket. Three phones showing the map, a photo cut to the shape of Utah, and an album page."></p>
 
 Open [the site](https://been-there-parked-that.paulio.workers.dev) on your phone, then:
 
@@ -42,20 +42,20 @@ Open [the site](https://been-there-parked-that.paulio.workers.dev) on your phone
 
 After that it opens without a signal.
 
-<p><img src="docs/share.webp" width="100%" alt="Pass it around. Album pages fanned out behind the cover, with a label that says 8 by 10 PDF."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/share.webp" width="100%" alt="Pass it around. Album pages fanned out behind the cover, with a label that says 8 by 10 PDF."></p>
 
 Save the whole album as a PDF with 8 x 10 inch pages, ready to email or print. Or save the pages as pictures for Facebook and family texts.
 
-<p><img src="docs/road-coast.svg" width="100%" alt=""></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/road-coast.svg" width="100%" alt=""></p>
 
-<p><img src="docs/privacy.webp" width="100%" alt="House rules. A park sign. Take only pictures. Upload nothing. No account to make. Photos never leave the device. No ads, no cookies, no tracking. Works with no signal."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/privacy.webp" width="100%" alt="House rules. A park sign. Take only pictures. Upload nothing. No account to make. Photos never leave the device. No ads, no cookies, no tracking. Works with no signal."></p>
 
 Photos are stored on your own phone or computer. The site has nowhere to send them, and its [security rules](site/_headers) stop the page from sending anything to anyone else.
 
 That also means nobody else has a copy. Use **Save a backup** after a trip and keep the file somewhere safe. It brings everything back, even on a new phone.
 
 <a id="hood"></a>
-<p><img src="docs/route.webp" width="100%" alt="Under the hood. A route drawn on an old road map. Your photos go to store.js, which shrinks, dates and files them. Then app.js makes the map, the album and the stickers, art.js prints postcards and stamps, press.js binds the PDF, and it ends on the fridge door, or Facebook."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/route.webp" width="100%" alt="Under the hood. A route drawn on an old road map. Your photos go to store.js, which shrinks, dates and files them. Then app.js makes the map, the album and the stickers, art.js prints postcards and stamps, press.js binds the PDF, and it ends on the fridge door, or Facebook."></p>
 
 Plain HTML, CSS and JavaScript. No framework, no server code, nothing to install.
 
@@ -102,4 +102,4 @@ Change the version name (`parked-...`) in `site/sw.js`. Phones keep a copy of th
 
 The U.S. National Archives and the National Park Service for the sample photos and road signs, Rand McNally for the 1920 road map, the U.S. Census Bureau for the state lines, and the people who made the fonts and icons. The full list is in [`licenses.txt`](site/licenses.txt).
 
-<p><img src="docs/camp.svg" width="100%" alt="An RV parked by a campfire under the stars. Safe travels."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/camp.svg" width="100%" alt="An RV parked by a campfire under the stars. Safe travels."></p>
