@@ -12,7 +12,7 @@ Photos stay on the visitor's own device. There is no server, no account and no t
 
 `wrangler.jsonc` holds the rest of the settings. Every push to `main` then updates the site.
 
-When the address is known, put it in front of `/icons/share.jpg` in the `og:image` line at the top of `site/index.html`, so links show a picture on Facebook.
+If the address changes, update the `og:image` line at the top of `site/index.html`, so links keep showing a picture on Facebook.
 
 ## Before pushing a change
 
