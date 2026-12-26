@@ -12,12 +12,12 @@ for(const k in SAMPLE.deco)SAMPLE.deco[k]=SAMPLE.deco[k].map(([s,x,y,r,z])=>({s,
 T.forEach(([k,w,n,p],t)=>SAMPLE.states[k]={when:w||'',what:n||'',pics:(p||(PHOTOS[k]?[k]:[])).map(q=>({src:PHOTOS[q][0],a:PHOTOS[q][1]})),t});
 
 let mine=null,S=SAMPLE,cur=null,mode='',rigPhoto='',rigRaw=null,saver=null;
-// p.c is the part of a photo kept in the album, p.m the part shown on the map, p.a the kept part's shape
-const onMap=p=>p&&p.m?{id:p.id,c:p.m}:p,whole=[0,0,1,1],wholeA=p=>p.c?p.a*p.c[3]/p.c[2]:p.a||1.5,stateA=k=>{const [a,b,c,d]=STATES[k].b;return (c-a)/(d-b)};
+// p.c is the part of a photo kept in the album, p.m the part shown on the map, p.a the kept part's shape, p.o how it was turned or flipped
+const onMap=p=>p&&p.m?{id:p.id,c:p.m,o:p.o}:p,whole=[0,0,1,1],wholeA=p=>p.c?p.a*p.c[3]/p.c[2]:p.a||1.5,stateA=k=>{const [a,b,c,d]=STATES[k].b;return (c-a)/(d-b)};
 const within=(r,ar,o)=>{const w=Math.min(r[2]*o,r[3]*ar)/o,h=w*o/ar;return [r[0]+(r[2]-w)/2,r[1]+(r[3]-h)/2,w,h]};
 const sized=(r,w,h)=>[Math.max(0,Math.min(1-w,r[0]+r[2]/2-w/2)),Math.max(0,Math.min(1-h,r[1]+r[3]/2-h/2)),w,h];
 const around=(r,ar,o)=>{const w=Math.min(Math.max(r[2]*o,r[3]*ar),o,ar);return sized(r,w/o,w/ar)};
-const onStamp=p=>p&&p.m?{id:p.id,c:around(p.m,260/236,wholeA(p))}:p;
+const onStamp=p=>p&&p.m?{id:p.id,c:around(p.m,260/236,wholeA(p)),o:p.o}:p;
 const own=()=>S!==SAMPLE,small=()=>matchMedia('(max-width:860px)').matches,keep=()=>mine&&Store.saveMap(mine);
 const year=w=>(String(w).match(/\b(19|20)\d\d\b/)||[''])[0];
 const when=w=>{const y=year(w);if(!y)return 1e9;const m=MON.findIndex(n=>String(w).toLowerCase().includes(n.slice(0,3).toLowerCase()));return y*12+(m<0?0:m)};
@@ -84,7 +84,7 @@ $('side').addEventListener('change',async e=>{if(e.target.id!='file'||!e.target.
 $('side').addEventListener('click',e=>{const id=e.target.id,p=e.target.closest('#pickers button');if(p)return p.setAttribute('aria-pressed',p.getAttribute('aria-pressed')!='true');if(e.target.closest('#shape,#adj'))return adjust(cur,0,'map');if(id=='adjRig')return adjustRig();
  if(id=='no')shut();else if(id=='off')remove(cur);else if(id=='edit')begin();else if(id=='sort'){mode='loose';Promise.all(S.loose.slice(0,24).map(Store.thumb)).then(side)}else if(id=='see'){const k=cur;shut();goTo(k+':0')}
  else if(id=='file1'){const k=$('toState').value,on=new Set([...$('pickers').querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.p));if(!k)return $('toState').focus();if(!on.size)return;const v=S.states[k]=S.states[k]||blank(),go=S.loose.filter(p=>on.has(p.id)),d=go.map(p=>p.d).filter(Boolean).sort()[0];if(d&&!v.when)v.when=`${MON[d.slice(5,7)-1]} ${d.slice(0,4)}`;v.pics.push(...go.map(({id,a})=>({id,a})));S.loose=S.loose.filter(p=>!on.has(p.id));keep();if(!S.loose.length)mode='';Promise.all(S.loose.slice(0,24).map(Store.thumb)).then(()=>refresh(k));say(`${many(go.length,'photo')} added to ${STATES[k].n}.`)}
- else if(id=='ok'){if(mode=='setup'){const first=!mine;mine=mine||{states:{},deco:{},lay:{},mix:{},loose:[],paper:S.paper||'black',fresh:0};mine.name=$('rvName').value.trim()||'Our RV';mine.photo=rigPhoto||'';if(rigRaw&&rigRaw.c)mine.rig=rigRaw;else delete mine.rig;S=mine;keep();at=0;shut();scrollTo({top:0})}else shut()}});
+ else if(id=='ok'){if(mode=='setup'){const first=!mine;mine=mine||{states:{},deco:{},lay:{},mix:{},loose:[],paper:S.paper||'black',fresh:0};mine.name=$('rvName').value.trim()||'Our RV';mine.photo=rigPhoto||'';if(rigRaw&&(rigRaw.c||rigRaw.o))mine.rig=rigRaw;else delete mine.rig;S=mine;keep();at=0;shut();scrollTo({top:0})}else shut()}});
 $('side').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.matches('input[type=text]'))$('ok').click()});
 $('side').addEventListener('input',e=>{const id=e.target.id;if(cur&&(id=='when'||id=='what')){S.states[cur][id]=e.target.value;clearTimeout(keep.t);keep.t=setTimeout(keep,250)}});
 $('make').onclick=()=>{if(mine){S=mine;at=0;shut()}else begin()};
@@ -128,7 +128,7 @@ function print(L,p,n,slot,date){const key=keyOf(p,L.i+n),s=hash(L.k+n+(S.mix[L.k
  let [x,y,w,h]=slot,iw=Math.max(4,Math.min(w-2*m,(h-m-mb)*a)),ih=iw/a,W=iw+2*m,H=ih+m+mb;x+=(w-W)/2;y+=(h-H)/2;let r=rnd(L.k+n+'r'+(S.mix[L.k]||0),2.4);const e=(S.lay[L.k]||{})[key];let z=1;if(e){z=+e.z||1;r=+e.r||0;x=e.x-W*z/2;y=e.y-H*z/2}
  const on=sel&&sel.k==L.k&&sel.p==key,u=Store.peek(p),q=v=>(v*z).toFixed(2)+'cqw',t=s%7%3;
  const fast=kind=='deckle'&&s%5?'<i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>':s%4==1?`<img class="tp a" src="tex/tape${t}.webp" alt=""><img class="tp b" src="tex/tape${t}.webp" alt="">`:`<img class="tp" src="tex/tape${t}.webp" alt="">`;
- return `<button class="print" data-pic="${L.i+n}" data-key="${esc(key)}"${deco?` aria-pressed="${!!on}"`:''} style="${box(x,y,W*z,H*z)};--r:${r.toFixed(2)}deg;--q:${rnd('q'+L.k+n,7).toFixed(1)}deg" aria-label="${esc(STATES[L.s].n)}, photo ${L.i+n+1}"><span class="face ${kind}"${kind=='deckle'?` style="${deckle(W,H)}"`:''}><img ${u?`src="${esc(u)}"`:`data-id="${esc(p.id)}"${p.c?` data-c="${p.c.join()}"`:''}`} alt="" draggable="false" style="left:${q(m)};top:${q(m)};width:${q(iw)};height:${q(ih)}">${kind=='seventies'&&date?`<em style="font-size:${q(2.3)};bottom:${q(1)};right:${q(m)}">${esc(date)}</em>`:''}</span>${fast}</button>`}
+ return `<button class="print" data-pic="${L.i+n}" data-key="${esc(key)}"${deco?` aria-pressed="${!!on}"`:''} style="${box(x,y,W*z,H*z)};--r:${r.toFixed(2)}deg;--q:${rnd('q'+L.k+n,7).toFixed(1)}deg" aria-label="${esc(STATES[L.s].n)}, photo ${L.i+n+1}"><span class="face ${kind}"${kind=='deckle'?` style="${deckle(W,H)}"`:''}><img ${u?`src="${esc(u)}"`:`data-id="${esc(p.id)}"${p.c?` data-c="${p.c.join()}"`:''}${p.o?` data-o="${p.o}"`:''}`} alt="" draggable="false" style="left:${q(m)};top:${q(m)};width:${q(iw)};height:${q(ih)}">${kind=='seventies'&&date?`<em style="font-size:${q(2.3)};bottom:${q(1)};right:${q(m)}">${esc(date)}</em>`:''}</span>${fast}</button>`}
 const artId=(kind,k)=>{const v=S.states[k];return kind=='card'?`card:${k}:${v.pics.slice(0,5).map((p,i)=>p.id?Store.vid(p):'s'+i).join()}${own()?'':'~'}`:`stamp:${k}:${v.pics[0]?v.pics[0].id?Store.vid(onStamp(v.pics[0])):'s':''}:${year(v.when)}${own()?'':'~'}`};
 const art=(kind,k)=>{const v=S.states[k];if(!v)return Promise.resolve('');return Art.make(artId(kind,k),async()=>{const u=await Promise.all(v.pics.slice(0,kind=='card'?5:1).map(p=>kind=='card'?Store.large(p):Store.thumb(onStamp(p))));return kind=='card'?Art.postcard(k,u.filter(Boolean)):Art.stamp(k,u[0],year(v.when))})};
 const artImg=(kind,k,alt='')=>{const u=Art.peek(artId(kind,k));return `<img class="${kind}" ${u?`src="${u}"`:`data-art="${kind}:${k}"`} alt="${esc(alt)}" draggable="false">`};
@@ -164,7 +164,7 @@ function page(i,left){const L=leaves[i];if(!L||L.gap)return `<article class="pag
  h+=(S.deco[L.k]||[]).map((d,n)=>`<${deco?'button':'span'} class="stk${d.s.startsWith('tape')?' ta':''}" data-n="${n}" ${deco?`aria-pressed="${!!(sel&&sel.k==L.k&&sel.n===n)}" aria-label="${esc(nameOf(d.s))}"`:'aria-hidden="true"'} style="left:${+d.x}cqw;top:${+d.y}cqw;width:${+d.z}cqw;--r:${+d.r}deg">${sticker(d.s)}</${deco?'button':'span'}>`).join('');
  return `<article class="page${left?' l':''}${c}" data-i="${i}">${h}</article>`}
 const nameOf=s=>STICKERS[s]?STICKERS[s][1]:s.startsWith('tape')?'Tape':s.startsWith('pencil:')?DOODLES[s.slice(7)][0]+' in pencil':'State';
-function hydrate(el){for(const im of el.querySelectorAll('img[data-id]'))Store.large({id:im.dataset.id,c:im.dataset.c&&im.dataset.c.split(',').map(Number)}).then(u=>{if(u)im.src=u});for(const im of el.querySelectorAll('img[data-art]')){const [a,k]=im.dataset.art.split(':');art(a,k).then(u=>{if(u)im.src=u})}}
+function hydrate(el){for(const im of el.querySelectorAll('img[data-id]'))Store.large({id:im.dataset.id,c:im.dataset.c&&im.dataset.c.split(',').map(Number),o:+im.dataset.o||0}).then(u=>{if(u)im.src=u});for(const im of el.querySelectorAll('img[data-art]')){const [a,k]=im.dataset.art.split(':');art(a,k).then(u=>{if(u)im.src=u})}}
 const pair=i=>small()?page(i):page(i,true)+page(i+1);
 const closed=()=>leaves[small()?at:at+1]&&leaves[small()?at:at+1].k=='cover';
 function bars(){const w=small()?1:2,n=leaves.length,c=closed(),b=$('next');$('prev').disabled=at<=0;b.disabled=at+w>=n;b.innerHTML=c?'Open the album':'Next'+icon('next');b.className=c?'sign':'step';$('prev').hidden=c;$('at').hidden=c;const f=small()?1:2;$('at').textContent=w==1?`Page ${at} of ${n-1}`:`Pages ${at-1} and ${at} of ${n-2}`;$('deco').textContent=deco?'Done decorating':'Decorate';$('deco').setAttribute('aria-pressed',deco);$('book').classList.toggle('shut',c)}
@@ -206,6 +206,12 @@ const M=()=>E.modes[E.mode],rectOf=m=>m.c||(m.k?within(E.modes.album?rectOf(E.mo
 const zoomOf=m=>within(whole,m.ar,E.o)[2]/rectOf(m)[2],TOP=5;
 function setZoom(z){const m=M(),f=within(whole,m.ar,E.o);z=clamp(z,1,TOP);m.c=sized(rectOf(m),f[2]/z,f[3]/z);place()}
 function slide(dx,dy){const m=M(),r=rectOf(m);m.c=[clamp(r[0]+dx,0,1-r[2]),clamp(r[1]+dy,0,1-r[3]),r[2],r[3]];place()}
+// Turning or flipping carries both windows along, so they stay on the same part of the photo
+const refit=(m,c,ar)=>{if(!m.c){m.ar=ar;return}const z=zoomOf(m);m.ar=ar;E.next.push(()=>{const f=within(whole,ar,E.o);m.c=sized(c,f[2]/z,f[3]/z)})};
+function flipIt(){E.turned^=4;for(const m of Object.values(E.modes))if(m.c)m.c=[1-m.c[0]-m.c[2],...m.c.slice(1)]}
+function turnIt(){E.turned=E.turned>3?4+(E.turned+3)%4:(E.turned+1)%4;E.next=[];for(const m of Object.values(E.modes)){const c=m.c&&[1-m.c[1]-m.c[3],m.c[0],m.c[3],m.c[2]];refit(m,c,!m.k&&!E.rig&&near(m.ar,E.o)?1/E.o:m.ar)}E.o=1/E.o;for(const f of E.next)f()}
+let turningPhoto=false;
+async function orient(f){if(turningPhoto)return;turningPhoto=true;const e=E;try{f();const u=await e.picture(e.turned);if(E==e&&u){e.url=u;stage()}}finally{turningPhoto=false}}
 const boxOf=m=>m.k?STATES[m.k].b:[0,0,100*m.ar,100];
 function place(){const m=M(),r=rectOf(m),[x,y,X,Y]=boxOf(m),w=(X-x)/r[2],h=(Y-y)/r[3];for(const i of document.querySelectorAll('#adjust [data-live]')){i.setAttribute('x',x-r[0]*w);i.setAttribute('y',y-r[1]*h);i.setAttribute('width',w);i.setAttribute('height',h)}$('zoom').value=Math.log(zoomOf(m))/Math.log(TOP)*100}
 function stage(){const m=M(),[x,y,X,Y]=boxOf(m),W=X-x,H=Y-y,g=Math.max(W,H)*(m.k?.2:.09),d=m.k?STATES[m.k].d:`M0 0H${W}V${H}H0Z`,live=e=>`<image data-live href="${esc(E.url)}" preserveAspectRatio="none" ${e}/>`;
@@ -215,20 +221,21 @@ function stage(){const m=M(),[x,y,X,Y]=boxOf(m),W=X-x,H=Y-y,g=Math.max(W,H)*(m.k
  $('mini').innerHTML=m.k?Object.entries(STATES).map(([k,s])=>{const v=S.states[k],[a,b,c,e]=s.b,u=v&&Store.small(onMap(v.pics[0]));return k==m.k?'':u?`<image href="${esc(u)}" x="${a}" y="${b}" width="${c-a}" height="${e-b}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>`:`<path class="${v?'f':'o'}" d="${s.d}"/>`}).join('')+live('clip-path="url(#win)"')+`<path class="edge" d="${d}"/>`:'';$('adjMap').hidden=!m.k;$('adjust').classList.toggle('two',!!m.k);
  $('adjShape').hidden=!!m.k||!!E.rig;$('adjShape').innerHTML=SHAPES.map(([n,a])=>`<button data-a="${a}" aria-pressed="${near(m.ar,a||E.o)&&(!a||!near(a,E.o))}">${n}</button>`).join('');
  for(const b of $('adjTabs').children)b.setAttribute('aria-pressed',b.dataset.m==E.mode);place()}
-function showAdjust(e){E=e;$('adjTabs').hidden=Object.keys(e.modes).length<2;$('adjTabs').innerHTML=Object.entries(e.modes).map(([k,m])=>`<button data-m="${k}">${m.name}</button>`).join('');$('adjust').showModal();stage()}
+function showAdjust(e){E=e;$('adjTabs').hidden=Object.keys(e.modes).length<2;$('adjust').classList.toggle('tabs',!$('adjTabs').hidden);$('adjTabs').innerHTML=Object.entries(e.modes).map(([k,m])=>`<button data-m="${k}">${m.name}</button>`).join('');$('adjust').showModal();stage()}
 const tidyPart=c=>c&&c.map(v=>+v.toFixed(5));
-async function adjust(k,n,mode){const v=S.states[k],p=v&&v.pics[n];if(!p||!own())return;const o=wholeA(p),url=await Store.large({id:p.id});if(!url)return;const modes={};
+async function adjust(k,n,mode){const v=S.states[k],p=v&&v.pics[n];if(!p||!own())return;const o=wholeA(p),picture=o=>Store.large({id:p.id,o}),url=await picture(p.o);if(!url)return;const modes={};
  if(!n)modes.map={name:'On the map',k,ar:stateA(k),c:p.m};modes.album={name:'In the album',ar:p.a||1.5,c:p.c};
- showAdjust({url,o,modes,mode:modes[mode]?mode:'album',done:async()=>{const was={a:p.a,c:p.c,m:p.m},put=async q=>{for(const i of ['a','c','m'])if(q[i])p[i]=q[i];else delete p[i];keep();await refresh(q.m!=was.m?k:'');Store.tidy(p.id,[p.id,Store.vid(p),Store.vid(onMap(p)),Store.vid(onStamp(p))]);if(mode=='album'){const i=leaves.findIndex(l=>l.s==k&&l.pics.includes(p));if(i>=0){at=i;book()}}};
-  const c=modes.album.c,all=!c||c[2]>.997&&c[3]>.997,q={a:all?+o.toFixed(4):+(o*c[2]/c[3]).toFixed(4),c:all?undefined:tidyPart(c),m:n?p.m:tidyPart(modes.map.c)};
+ showAdjust({url,o,picture,turned:p.o||0,modes,mode:modes[mode]?mode:'album',done:async()=>{const was={a:p.a,c:p.c,m:p.m,o:p.o},put=async q=>{for(const i of ['a','c','m','o'])if(q[i])p[i]=q[i];else delete p[i];keep();await refresh('');Store.tidy(p.id,[p.id,Store.vid(p),Store.vid(onMap(p)),Store.vid(onStamp(p))]);if(mode=='album'){const i=leaves.findIndex(l=>l.s==k&&l.pics.includes(p));if(i>=0){at=i;book()}}};
+  const c=modes.album.c,all=!c||c[2]>.997&&c[3]>.997,q={o:E.turned,a:all?+E.o.toFixed(4):+(E.o*c[2]/c[3]).toFixed(4),c:all?undefined:tidyPart(c),m:n?p.m:tidyPart(modes.map.c)};
   await put(q);say('Photo adjusted.',()=>put(was))}})}
-async function adjustRig(){if(!rigRaw)return;const im=await img(rigRaw.src);if(!im)return;const o=im.width/im.height;
- showAdjust({url:rigRaw.src,o,rig:true,modes:{cover:{name:'On the cover',ar:4/3,c:rigRaw.c}},mode:'cover',done:()=>{const r=tidyPart(rectOf(E.modes.cover)),n=$('rvName').value,c=document.createElement('canvas'),w=r[2]*im.width,h=r[3]*im.height,z=Math.min(1,1600/w);c.width=Math.round(w*z);c.height=Math.round(h*z);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,r[0]*im.width,r[1]*im.height,w,h,0,0,c.width,c.height);rigPhoto=c.toDataURL('image/jpeg',.86);rigRaw={src:rigRaw.src,c:r};side();$('rvName').value=n}})}
+async function adjustRig(){if(!rigRaw)return;const im=await img(rigRaw.src);if(!im)return;const t=rigRaw.o||0,o=t%2?im.height/im.width:im.width/im.height,picture=async o=>o?Store.canvas(im,1600,null,o).toDataURL('image/jpeg',.9):rigRaw.src;
+ showAdjust({url:await picture(t),o,picture,turned:t,rig:true,modes:{cover:{name:'On the cover',ar:4/3,c:rigRaw.c}},mode:'cover',done:()=>{const r=tidyPart(rectOf(E.modes.cover)),n=$('rvName').value;rigPhoto=Store.canvas(im,1600,r,E.turned).toDataURL('image/jpeg',.86);rigRaw={src:rigRaw.src,c:r,o:E.turned};side();$('rvName').value=n}})}
 $('zoomIn').innerHTML=icon('plus');$('zoomOut').innerHTML=icon('minus');
 $('adjTabs').onclick=e=>{const m=e.target.dataset.m;if(m){E.mode=m;stage()}};
 $('adjShape').onclick=e=>{if(!e.target.dataset.a)return;const m=M(),r=rectOf(m);m.ar=+e.target.dataset.a||E.o;const f=within(whole,m.ar,E.o);m.c=sized(r,f[2],f[3]);stage();const b=$('adjShape').querySelector('[aria-pressed=true]');if(b)b.focus()};
 $('zoom').oninput=e=>setZoom(TOP**(e.target.value/100));$('zoomIn').onclick=()=>setZoom(zoomOf(M())*1.2);$('zoomOut').onclick=()=>setZoom(zoomOf(M())/1.2);
-$('adjReset').onclick=()=>{const m=M();if(!m.k&&!E.rig)m.ar=E.o;m.c=undefined;stage()};
+$('flip').innerHTML=icon('flip')+'Flip';$('turnR').innerHTML=icon('turn')+'Turn';$('flip').onclick=()=>orient(flipIt);$('turnR').onclick=()=>orient(turnIt);
+$('adjReset').onclick=()=>orient(()=>{if(E.turned>3)flipIt();while(E.turned)turnIt();const m=M();if(!m.k&&!E.rig)m.ar=E.o;m.c=undefined});
 $('adjNo').onclick=()=>$('adjust').close();$('adjDone').onclick=async()=>{const f=E.done;$('adjust').close();await f()};
 {const st=$('stage'),fs=new Map;let gap=0;const units=()=>{const m=M(),r=rectOf(m),[x,y,X,Y]=boxOf(m),s=st.getScreenCTM().a;return [r[2]/((X-x)*s),r[3]/((Y-y)*s)]},span=()=>{const [a,b]=[...fs.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
  st.addEventListener('pointerdown',e=>{if(fs.size>1)return;e.preventDefault();fs.set(e.pointerId,[e.clientX,e.clientY]);st.setPointerCapture(e.pointerId);if(fs.size==2)gap=span()});
@@ -306,9 +313,9 @@ for(const b of document.querySelectorAll('[data-backup]'))b.onclick=backup;
 const str=(v,n)=>typeof v=='string'?v.slice(0,n):'',num=(v,a,b,d)=>Number.isFinite(+v)?clamp(+v,a,b):d;
 const part=c=>Array.isArray(c)&&c.length==4&&c.every(v=>typeof v=='number'&&v>=0&&v<=1)&&c[2]>=.02&&c[3]>=.02&&c[0]+c[2]<1.001&&c[1]+c[3]<1.001?c:null,jpegUrl=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 async function restore(file){if(busy)return;busy=true;try{
- const get=await Store.unzip(file),j=JSON.parse(await (await get('trip.json')).text());if(j.kind!='rv-map'||!j.map)throw 0;const m=j.map,n={name:str(m.name,16)||'Our RV',photo:jpegUrl.test(m.photo)?m.photo:'',paper:PAPERS[m.paper]?m.paper:'black',states:{},loose:[],deco:{},lay:{},mix:{},fade:m.fade!==false,fresh:0},was={};if(n.photo&&m.rig&&jpegUrl.test(m.rig.src)&&part(m.rig.c))n.rig={src:m.rig.src,c:m.rig.c};
+ const get=await Store.unzip(file),j=JSON.parse(await (await get('trip.json')).text());if(j.kind!='rv-map'||!j.map)throw 0;const m=j.map,n={name:str(m.name,16)||'Our RV',photo:jpegUrl.test(m.photo)?m.photo:'',paper:PAPERS[m.paper]?m.paper:'black',states:{},loose:[],deco:{},lay:{},mix:{},fade:m.fade!==false,fresh:0},was={};if(n.photo&&m.rig&&jpegUrl.test(m.rig.src)&&part(m.rig.c))n.rig={src:m.rig.src,c:m.rig.c,o:num(m.rig.o,0,7,0)|0};
  const all=Object.values(m.states||{}).reduce((s,v)=>s+(v.pics||[]).length,0)+(m.loose||[]).length;let c=0;
- const bring=async p=>{say(`Opening photo ${++c} of ${all}`);const f=j.files&&j.files[p.id],b=f&&await get('photos/'+f);if(!b)return null;const q=new Blob([b],{type:'image/jpeg'});const w=await Store.put(q,await q.arrayBuffer());was[p.id]=w.id;const keepC=part(p.c),keepM=part(p.m);if(keepC){w.a=+(w.a*keepC[2]/keepC[3]).toFixed(4);w.c=keepC}if(keepM)w.m=keepM;return w};
+ const bring=async p=>{say(`Opening photo ${++c} of ${all}`);const f=j.files&&j.files[p.id],b=f&&await get('photos/'+f);if(!b)return null;const q=new Blob([b],{type:'image/jpeg'});const w=await Store.put(q,await q.arrayBuffer());was[p.id]=w.id;const keepC=part(p.c),keepM=part(p.m);const o=[1,2,3,4,5,6,7].includes(p.o)?p.o:0;if(o){w.o=o;if(o%2)w.a=+(1/w.a).toFixed(4)}if(keepC){w.a=+(w.a*keepC[2]/keepC[3]).toFixed(4);w.c=keepC}if(keepM)w.m=keepM;return w};
  for(const k in STATES){const v=(m.states||{})[k];if(!v)continue;const pics=[];for(const p of v.pics||[]){const q=await bring(p);if(q)pics.push(q)}n.states[k]={when:str(v.when,30),what:str(v.what,110),t:num(v.t,0,1e9,0),pics}}
  for(const p of m.loose||[]){const q=await bring(p);if(q)n.loose.push(/^\d{4}-\d\d-\d\d$/.test(p.d)?{...q,d:p.d}:q)}
  for(const [k,l] of Object.entries(m.deco||{}))if(/^(title|stamps|back|[A-Z]{2}:\d{1,3})$/.test(k)&&Array.isArray(l))n.deco[k]=l.slice(0,40).filter(d=>d&&(Object.hasOwn(STICKERS,d.s)||/^tape[0-2]$/.test(d.s)||typeof d.s=='string'&&d.s.startsWith('pencil:')&&Object.hasOwn(DOODLES,d.s.slice(7))||/^shape:[A-Z]{2}$/.test(d.s))).map(d=>({s:d.s,x:num(d.x,2,98,50),y:num(d.y,2,123,60),r:num(d.r,-360,360,0),z:num(d.z,8,60,18)}));
