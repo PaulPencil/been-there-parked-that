@@ -66,21 +66,26 @@ on('map',choose);on('list',k=>{S.states[k]?open(k):add(k,true);const b=$('list')
 $('map').addEventListener('keydown',e=>{const t=e.target.closest('[data-k]');if(t&&(e.key=='Enter'||e.key==' ')){e.preventDefault();choose(t.dataset.k)}});
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!document.querySelector('dialog[open]')){if(cur||mode)shut();else if(deco)decorate(false)}});
 
-// Adding photos, one or a hundred, one at a time so the phone keeps up
+// Adding photos, one or a hundred. A few are worked on at once, each shows as soon as its small copy is ready
 let busy=false;
 async function addPhotos(files,k){
- files=[...files];if(!files.length||busy)return;busy=true;const to=new Set;let ok=0,bad=0,full=false,lost=0;clearTimeout(say.t);$('undoGo').hidden=true;$('undo').hidden=false;
- for(const [i,f] of files.entries()){$('undoText').textContent=files.length>1?`Adding photo ${i+1} of ${files.length}`:'Adding the photo';
-  try{const x=await Store.facts(f),p=await Store.put(f),s=k||(x.at&&Store.stateAt(x.at));ok++;
-   if(s){const v=S.states[s]=S.states[s]||blank();if(x.d&&!v.when)v.when=`${MON[x.d.slice(5,7)-1]} ${x.d.slice(0,4)}`;v.pics.push(p);to.add(s)}else{S.loose.push(x.d?{...p,d:x.d}:p);lost++}
-   mine.fresh=(mine.fresh||0)+1;if(i%10==9)await keep()}catch(e){if(e&&e.full){full=true;break}bad++}}
- busy=false;await keep();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
- if(lost&&!k&&!cur)mode='loose';await refresh(to.size==1?[...to][0]:'');
- say(full?`This device is out of space. ${ok} of ${many(files.length,'photo')} fit.`:!ok?'Those files won’t open here. JPG photos work, and so do screenshots.':`${many(ok,'photo')} added${to.size>1?` to ${to.size} states`:to.size?` to ${STATES[[...to][0]].n}`:''}.${bad?` ${bad} wouldn’t open.`:''}`);
+ files=[...files];const n=files.length,m=mine;if(!n||busy)return;busy=true;const to=new Set,fresh=new Set,ready=Array(n);let ok=0,bad=0,full=false,lost=0,next=0,shown=0,timer=0,last='';clearTimeout(say.t);$('undoGo').hidden=true;$('undo').hidden=false;
+ const word=()=>$('undoText').textContent=n>1?`Adding photo ${Math.min(n,shown+1)} of ${n}`:'Adding the photo';word();
+ const paint=()=>{timer=0;if(S!=m)return;if(cur&&cur==k&&m.states[k].pics.length==1)side();draw(last);last=''};
+ // Photos can finish out of turn, but they go in the order they were picked
+ const place=()=>{while(shown<n&&ready[shown]!==undefined){const r=ready[shown++];if(!r)continue;const {x,p}=r,s=r.s=k||(x.at&&Store.stateAt(x.at));
+   if(s){if(!m.states[s]){m.states[s]={when:'',what:'',pics:[],t:Math.max(-1,...Object.values(m.states).map(v=>v.t))+1};fresh.add(s)}const v=m.states[s];if(x.d&&!v.when)v.when=`${MON[x.d.slice(5,7)-1]} ${x.d.slice(0,4)}`;v.pics.push(p);to.add(s);if(v.pics.length==1)last=s;timer=timer||setTimeout(paint,shown<2?0:700)}else{m.loose.push(x.d?{...p,d:x.d}:p);lost++}}
+  word()};
+ const undo=r=>{const s=r.s;if(!s){m.loose=m.loose.filter(p=>p.id!=r.p.id);lost--;return}const v=m.states[s];v.pics=v.pics.filter(p=>p.id!=r.p.id);if(!v.pics.length){to.delete(s);if(fresh.has(s))delete m.states[s]}};
+ const lane=async()=>{while(!full&&next<n){const i=next++;try{const x=await Store.facts(files[i]),q=await Store.quick(files[i]);ready[i]={x,p:q.p};place();await q.saved;ok++;m.fresh=(m.fresh||0)+1;if(ok<4||ok%5==0)await Store.saveMap(m)}catch(e){if(e&&e.full)full=true;else bad++;const r=ready[i];if(r){ready[i]=null;if(shown>i)undo(r)}else{ready[i]=null;place()}}}};
+ const lanes=files.some(f=>f.size>12e6)?1:window.ENC?Store.HANDS:2;await Promise.all(Array.from({length:Math.min(n,lanes)},lane));
+ clearTimeout(timer);busy=false;await Store.saveMap(m);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+ if(S==m){if(lost&&!k&&!cur)mode='loose';if(mode=='loose')await Promise.all(m.loose.slice(0,24).map(Store.thumb));await refresh(last)}
+ say(full?`This device is out of space. ${ok} of ${many(n,'photo')} fit.`:!ok?'Those files won’t open here. JPG photos work, and so do screenshots.':`${many(ok,'photo')} added${to.size>1?` to ${to.size} states`:to.size?` to ${STATES[[...to][0]].n}`:''}.${bad?` ${bad} wouldn’t open.`:''}`);
 }
 $('many').onchange=e=>{addPhotos(e.target.files);e.target.value=''};
 $('side').addEventListener('change',async e=>{if(e.target.id!='file'||!e.target.files.length)return;if(mode!='setup')return addPhotos(e.target.files,cur);
- $('ft').textContent='Opening the photo';const n=$('rvName').value;try{const p=await Store.put(e.target.files[0]),r=await Store.get(p.id);rigPhoto=await new Promise(ok=>{const f=new FileReader;f.onload=()=>ok(f.result);f.readAsDataURL(new Blob([r.b],{type:'image/jpeg'}))});await Store.drop(p.id);rigRaw={src:rigPhoto};side();$('rvName').value=n}catch{$('ft').textContent='Try another photo';$('err').textContent='That file won’t open here. A JPG works, or a screenshot of the photo.';$('err').hidden=false}});
+ $('ft').textContent='Opening the photo';const n=$('rvName').value;try{rigPhoto=await Store.dataUrl(e.target.files[0]);rigRaw={src:rigPhoto};side();$('rvName').value=n}catch{$('ft').textContent='Try another photo';$('err').textContent='That file won’t open here. A JPG works, or a screenshot of the photo.';$('err').hidden=false}});
 $('side').addEventListener('click',e=>{const id=e.target.id,p=e.target.closest('#pickers button');if(p)return p.setAttribute('aria-pressed',p.getAttribute('aria-pressed')!='true');if(e.target.closest('#shape,#adj'))return adjust(cur,0,'map');if(id=='adjRig')return adjustRig();
  if(id=='no')shut();else if(id=='off')remove(cur);else if(id=='edit')begin();else if(id=='sort'){mode='loose';Promise.all(S.loose.slice(0,24).map(Store.thumb)).then(side)}else if(id=='see'){const k=cur;shut();goTo(k+':0')}
  else if(id=='file1'){const k=$('toState').value,on=new Set([...$('pickers').querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.p));if(!k)return $('toState').focus();if(!on.size)return;const v=S.states[k]=S.states[k]||blank(),go=S.loose.filter(p=>on.has(p.id)),d=go.map(p=>p.d).filter(Boolean).sort()[0];if(d&&!v.when)v.when=`${MON[d.slice(5,7)-1]} ${d.slice(0,4)}`;v.pics.push(...go.map(({id,a})=>({id,a})));S.loose=S.loose.filter(p=>!on.has(p.id));keep();if(!S.loose.length)mode='';Promise.all(S.loose.slice(0,24).map(Store.thumb)).then(()=>refresh(k));say(`${many(go.length,'photo')} added to ${STATES[k].n}.`)}
@@ -326,6 +331,8 @@ $('restore').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)retu
 // Open what they made last time, converting maps saved by the first versions of this page
 async function start(){draw();side();book();const m=await Store.loadMap();if(!m||!m.states)return;
  for(const v of Object.values(m.states)){if(!v.pics){v.pics=[];if(v.photo)try{const [h,b]=v.photo.split(','),u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));v.pics.push(await Store.put(new Blob([u],{type:h.slice(5,h.indexOf(';'))})))}catch{}}delete v.photo;delete v.a;delete v.c}
- m.deco=m.deco||{};m.lay=m.lay||{};m.mix=m.mix||{};m.loose=m.loose||[];m.paper=PAPERS[m.paper]?m.paper:'black';m.fresh=m.fresh||0;mine=m;S=m;keep();await refresh()}
+ m.deco=m.deco||{};m.lay=m.lay||{};m.mix=m.mix||{};m.loose=m.loose||[];m.paper=PAPERS[m.paper]?m.paper:'black';m.fresh=m.fresh||0;
+ // If the page was closed while a photo was still being stored, let go of its empty place
+ const have=await Store.ids();if(have){const h=new Set(have),is=p=>h.has(p.id);for(const v of Object.values(m.states))v.pics=v.pics.filter(is);m.loose=m.loose.filter(is)}mine=m;S=m;keep();await refresh()}
 start();
 }

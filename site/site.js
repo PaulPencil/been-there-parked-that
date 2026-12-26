@@ -1,4 +1,6 @@
 // Only on the real website: working offline, and putting the album on a phone's Home Screen
+// Safari, and every browser on an iPhone, packs pictures faster on the page itself
+if(!(/AppleWebKit/.test(navigator.userAgent)&&!/Chrom(e|ium)\//.test(navigator.userAgent)))window.ENC='/enc.js';
 {
 const $=i=>document.getElementById(i),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1,inside=/FBAN|FBAV|FB_IAB|Instagram|Line\//.test(ua),home=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const d=$('phone'),get=$('get');let ask=null,go=null;
