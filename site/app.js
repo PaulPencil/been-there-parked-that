@@ -18,6 +18,8 @@ const within=(r,ar,o)=>{const w=Math.min(r[2]*o,r[3]*ar)/o,h=w*o/ar;return [r[0]
 const sized=(r,w,h)=>[Math.max(0,Math.min(1-w,r[0]+r[2]/2-w/2)),Math.max(0,Math.min(1-h,r[1]+r[3]/2-h/2)),w,h];
 const around=(r,ar,o)=>{const w=Math.min(Math.max(r[2]*o,r[3]*ar),o,ar);return sized(r,w/o,w/ar)};
 const onStamp=p=>p&&p.m?{id:p.id,c:around(p.m,260/236,wholeA(p)),o:p.o}:p;
+// The photo that fills the state: the one they chose, or else the first they added. The album keeps its own order.
+const first=v=>v.pics.length>1&&v.top&&v.pics.find(p=>p.id==v.top)||v.pics[0];
 const own=()=>S!==SAMPLE,small=()=>matchMedia('(max-width:860px)').matches,keep=()=>mine&&Store.saveMap(mine);
 const year=w=>(String(w).match(/\b(19|20)\d\d\b/)||[''])[0];
 const when=w=>{const y=year(w);if(!y)return 1e9;const m=MON.findIndex(n=>String(w).toLowerCase().includes(n.slice(0,3).toLowerCase()));return y*12+(m<0?0:m)};
@@ -29,25 +31,26 @@ const tally=()=>{const n=Object.keys(S.states).length;return n?`${n} of 50 state
 function draw(fresh){
  const n=Object.keys(S.states).length,o=own();
  $('map').innerHTML=Object.entries(STATES).filter(([k])=>!S.states[k]).map(([k,m])=>`<path class="base" data-k="${k}" d="${m.d}" tabindex="0" role="button" aria-label="Add ${m.n}"/>`).join('')
- +sorted().map(([k,v])=>{const m=STATES[k],[x,y,X,Y]=m.b,u=Store.small(onMap(v.pics[0]));return `<g data-k="${k}" class="${k==fresh?'new ':''}${k==cur?'cur':''}" tabindex="0" role="button" aria-label="${m.n}">${u?`<clipPath id="c${k}"><path d="${m.d}"/></clipPath><image href="${esc(u)}" x="${x}" y="${y}" width="${X-x}" height="${Y-y}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>`:`<path class="flat" d="${m.d}"/>${m.a>2500?`<text x="${m.c[0]}" y="${m.c[1]+7}">${k}</text>`:''}`}<path class="edge" d="${m.d}"/></g>`}).join('');
+ +sorted().map(([k,v])=>{const m=STATES[k],[x,y,X,Y]=m.b,u=Store.small(onMap(first(v)));return `<g data-k="${k}" class="${k==fresh?'new ':''}${k==cur?'cur':''}" tabindex="0" role="button" aria-label="${m.n}">${u?`<clipPath id="c${k}"><path d="${m.d}"/></clipPath><image href="${esc(u)}" x="${x}" y="${y}" width="${X-x}" height="${Y-y}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>`:`<path class="flat" d="${m.d}"/>${m.a>2500?`<text x="${m.c[0]}" y="${m.c[1]+7}">${k}</text>`:''}`}<path class="edge" d="${m.d}"/></g>`}).join('');
  $('title').textContent=o?S.name:'Been there, parked that';$('head').classList.toggle('site',!o);$('count').textContent=(o?'':'Dolly’s map: ')+tally();
  const at=`${3+n/50*94}%`;$('rig').style.left=at;$('road').firstElementChild.style.width=at;
  $('states').hidden=$('mineNote').hidden=!o;$('sampleNote').hidden=$('intro').hidden=o;
  $('make').hidden=o;$('make').textContent=mine?'Back to my map':'Make my map';$('many').hidden=$('more').hidden=!o;$('pic').hidden=!n;
  if(o){$('list').innerHTML=Object.entries(STATES).map(([k,m])=>`<button data-k="${k}" aria-pressed="${!!S.states[k]}">${m.n}</button>`).join('');
-  $('where').textContent=Store.broken?'This browser won’t keep your photos after you close the page. Save a backup before you go.':'Your photos stay on this device. Nothing is posted.';
+  $('where').textContent=Store.broken?'This browser won’t keep your photos after you close the page. Save a backup before you go.':'Everything is saved on this device as you go. Nothing is posted.';
   const f=mine.fresh||0;$('safe').hidden=!f;$('safeText').textContent=f==1?'1 new photo is only on this device.':`${f} new photos are only on this device.`}else $('safe').hidden=true;
 }
-const refresh=async k=>{await Promise.all(Object.values(S.states).map(v=>Store.thumb(onMap(v.pics[0]))));draw(k);side();book()};
+const refresh=async k=>{await Promise.all(Object.values(S.states).map(v=>Store.thumb(onMap(first(v)))));draw(k);side();book()};
 
 // Beside the map: the RV, or the state you picked
 function side(){
- const o=own(),el=$('side');$('head').lastElementChild.hidden=mode=='setup';el.className=cur||mode?'sheet':'';
+ const o=own(),el=$('side'),was=$('tops')?$('tops').scrollLeft:0;$('head').lastElementChild.hidden=mode=='setup';el.className=cur||mode?'sheet':'';
  if(mode=='setup')el.innerHTML=`<div id="card"><h2>What’s your RV called?</h2><label>Name<input type="text" id="rvName" maxlength="16" autocomplete="off" value="${esc(mine?mine.name:'')}" placeholder="Dolly, Big Blue, The Bus"></label>${rigPhoto?`<img id="photo" src="${esc(rigPhoto)}" alt=""><button class="step" id="adjRig">${icon('crop')}Adjust photo</button>`:''}${pick(rigPhoto,rigPhoto?'Change the photo':'Add a photo of it')}<div class="row"><button class="sign" id="ok">Start the map</button><button class="link" id="no">Not now</button></div></div>`;
  else if(mode=='loose'){const L=S.loose.slice(0,24);el.innerHTML=`<div id="card"><h2>${S.loose.length==1?'Where was this?':'Where were these?'}</h2><p>${S.loose.length==1?'This photo doesn’t say which state.':'These photos don’t say which state. Tap any from a different state to leave them out for now.'}</p><div id="pickers">${L.map(p=>`<button data-p="${esc(p.id)}" aria-pressed="true" aria-label="Photo"><img src="${esc(Store.small(p))}" alt=""></button>`).join('')}</div><label>State<select id="toState"><option value="">Choose a state</option>${Object.entries(STATES).map(([k,m])=>`<option value="${k}">${m.n}</option>`).join('')}</select></label><div class="row"><button class="sign" id="file1">Add them</button><button class="link" id="no">Later</button></div></div>`}
- else if(cur){const v=S.states[cur],m=STATES[cur],u=Store.small(o?onMap(v.pics[0]):v.pics[0]),n=v.pics.length;el.innerHTML='<div id="card">'+(o&&u?`<div id="shape">${inShape(cur,u)}</div><button class="step" id="adj">${icon('crop')}Adjust photo</button>`:u?`<img id="photo" src="${esc(u)}" alt="">`:'')+(o?pick(n,n?'Add more photos':'Add photos',1)+`<h2>${m.n}</h2><label>When<input type="text" id="when" maxlength="30" autocomplete="off" value="${esc(v.when)}" placeholder="July 2024"></label><label>What happened<input type="text" id="what" maxlength="110" autocomplete="off" value="${esc(v.what)}" placeholder="We forgot the can opener"></label><div class="row"><button class="sign" id="ok">Done</button>${n?'<button class="link" id="see">See it in the album</button>':''}<button class="link" id="off">Remove ${m.n}</button></div>`
+ else if(cur){const v=S.states[cur],m=STATES[cur],u=Store.small(o?onMap(first(v)):first(v)),n=v.pics.length;el.innerHTML='<div id="card">'+(o&&u?`<div id="shape">${inShape(cur,u)}</div><button class="step" id="adj">${icon('crop')}Adjust photo</button>`+(n>1?`<div><p id="topTip"><b>Which photo goes on the map?</b> All ${n} are in the album.</p><div id="tops" role="group" aria-labelledby="topTip">${v.pics.map((p,i)=>`<button data-top="${esc(p.id)}" aria-pressed="${p==first(v)}" aria-label="Photo ${i+1}"><img data-id="${esc(p.id)}" alt=""></button>`).join('')}</div></div>`:''):u?`<img id="photo" src="${esc(u)}" alt="">`:'')+(o?pick(n,n?'Add more photos':'Add photos',1)+`<h2>${m.n}</h2><label>When<input type="text" id="when" maxlength="30" autocomplete="off" value="${esc(v.when)}" placeholder="July 2024"></label><label>What happened<input type="text" id="what" maxlength="110" autocomplete="off" value="${esc(v.what)}" placeholder="We forgot the can opener"></label><div class="row"><button class="sign" id="ok">Done</button>${n?'<button class="link" id="see">See it in the album</button>':''}<button class="link" id="off">Remove ${m.n}</button></div>`
   :`<div><h2>${m.n}</h2>${v.when?`<p class="when">${esc(v.when)}</p>`:''}</div>${v.what?`<p class="what">${esc(v.what)}</p>`:''}<div class="row">${n?'<button class="link" id="see">See it in the album</button>':''}<button class="link" id="ok">Back to ${esc(S.name)}</button></div>`)+'</div>'}
  else el.innerHTML=(S.photo?`<figure><img src="${esc(S.photo)}" alt="${esc(S.name)}"></figure>`:'')+(o?`<div class="row">${S.loose.length?`<button class="link" id="sort">${S.loose.length==1?'1 photo needs a state':S.loose.length+' photos need a state'}</button>`:''}<button class="link" id="edit">${S.photo?'Change name or photo':'Change name or add a photo'}</button></div>`:'');
+ const t=$('tops');if(t){t.scrollLeft=was;const v=S.states[cur];for(const im of t.querySelectorAll('img')){const p=v.pics.find(p=>p.id==im.dataset.id);Store.thumb(p).then(u=>{if(u)im.src=u})}}
 }
 // A photo cut to a state's outline, just as the map shows it
 const inShape=(k,u)=>{const m=STATES[k],[x,y,X,Y]=m.b,g=(X-x)*.03;return `<svg viewBox="${x-g} ${y-g} ${X-x+2*g} ${Y-y+2*g}" role="img" aria-label="Your photo in the shape of ${m.n}"><clipPath id="inShape"><path d="${m.d}"/></clipPath><image href="${esc(u)}" x="${x}" y="${y}" width="${X-x}" height="${Y-y}" preserveAspectRatio="xMidYMid slice" clip-path="url(#inShape)"/></svg>`};
@@ -78,20 +81,22 @@ async function addPhotos(files,k){
   word()};
  const undo=r=>{const s=r.s;if(!s){m.loose=m.loose.filter(p=>p.id!=r.p.id);lost--;return}const v=m.states[s];v.pics=v.pics.filter(p=>p.id!=r.p.id);if(!v.pics.length){to.delete(s);if(fresh.has(s))delete m.states[s]}};
  const lane=async()=>{while(!full&&next<n){const i=next++;try{const x=await Store.facts(files[i]),q=await Store.quick(files[i]);ready[i]={x,p:q.p};place();await q.saved;ok++;m.fresh=(m.fresh||0)+1;if(ok<4||ok%5==0)await Store.saveMap(m)}catch(e){if(e&&e.full)full=true;else bad++;const r=ready[i];if(r){ready[i]=null;if(shown>i)undo(r)}else{ready[i]=null;place()}}}};
- const lanes=files.some(f=>f.size>12e6)?1:window.ENC?Store.HANDS:2;await Promise.all(Array.from({length:Math.min(n,lanes)},lane));
- clearTimeout(timer);busy=false;await Store.saveMap(m);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+ m.left=1;const lanes=files.some(f=>f.size>12e6)?1:window.ENC?Store.HANDS:2;await Promise.all(Array.from({length:Math.min(n,lanes)},lane));
+ clearTimeout(timer);busy=false;delete m.left;await Store.saveMap(m);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
  if(S==m){if(lost&&!k&&!cur)mode='loose';if(mode=='loose')await Promise.all(m.loose.slice(0,24).map(Store.thumb));await refresh(last)}
  say(full?`This device is out of space. ${ok} of ${many(n,'photo')} fit.`:!ok?'Those files won’t open here. JPG photos work, and so do screenshots.':`${many(ok,'photo')} added${to.size>1?` to ${to.size} states`:to.size?` to ${STATES[[...to][0]].n}`:''}.${bad?` ${bad} wouldn’t open.`:''}`);
 }
 $('many').onchange=e=>{addPhotos(e.target.files);e.target.value=''};
 $('side').addEventListener('change',async e=>{if(e.target.id!='file'||!e.target.files.length)return;if(mode!='setup')return addPhotos(e.target.files,cur);
  $('ft').textContent='Opening the photo';const n=$('rvName').value;try{rigPhoto=await Store.dataUrl(e.target.files[0]);rigRaw={src:rigPhoto};side();$('rvName').value=n}catch{$('ft').textContent='Try another photo';$('err').textContent='That file won’t open here. A JPG works, or a screenshot of the photo.';$('err').hidden=false}});
-$('side').addEventListener('click',e=>{const id=e.target.id,p=e.target.closest('#pickers button');if(p)return p.setAttribute('aria-pressed',p.getAttribute('aria-pressed')!='true');if(e.target.closest('#shape,#adj'))return adjust(cur,0,'map');if(id=='adjRig')return adjustRig();
+$('side').addEventListener('click',e=>{const id=e.target.id,p=e.target.closest('#pickers button');if(p)return p.setAttribute('aria-pressed',p.getAttribute('aria-pressed')!='true');const tp=e.target.closest('[data-top]');if(tp){const id=tp.dataset.top;return putOnMap(cur,id).then(()=>{const b=$('side').querySelector(`[data-top="${id}"]`);if(b)b.focus({preventScroll:true})})}if(e.target.closest('#shape,#adj'))return adjust(cur,S.states[cur].pics.indexOf(first(S.states[cur])),'map');if(id=='adjRig')return adjustRig();
  if(id=='no')shut();else if(id=='off')remove(cur);else if(id=='edit')begin();else if(id=='sort'){mode='loose';Promise.all(S.loose.slice(0,24).map(Store.thumb)).then(side)}else if(id=='see'){const k=cur;shut();goTo(k+':0')}
  else if(id=='file1'){const k=$('toState').value,on=new Set([...$('pickers').querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.p));if(!k)return $('toState').focus();if(!on.size)return;const v=S.states[k]=S.states[k]||blank(),go=S.loose.filter(p=>on.has(p.id)),d=go.map(p=>p.d).filter(Boolean).sort()[0];if(d&&!v.when)v.when=`${MON[d.slice(5,7)-1]} ${d.slice(0,4)}`;v.pics.push(...go.map(({id,a})=>({id,a})));S.loose=S.loose.filter(p=>!on.has(p.id));keep();if(!S.loose.length)mode='';Promise.all(S.loose.slice(0,24).map(Store.thumb)).then(()=>refresh(k));say(`${many(go.length,'photo')} added to ${STATES[k].n}.`)}
  else if(id=='ok'){if(mode=='setup'){const first=!mine;mine=mine||{states:{},deco:{},lay:{},mix:{},loose:[],paper:S.paper||'black',fresh:0};mine.name=$('rvName').value.trim()||'Our RV';mine.photo=rigPhoto||'';if(rigRaw&&(rigRaw.c||rigRaw.o))mine.rig=rigRaw;else delete mine.rig;S=mine;keep();at=0;shut();scrollTo({top:0})}else shut()}});
 $('side').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.matches('input[type=text]'))$('ok').click()});
 $('side').addEventListener('input',e=>{const id=e.target.id;if(cur&&(id=='when'||id=='what')){S.states[cur][id]=e.target.value;clearTimeout(keep.t);keep.t=setTimeout(keep,250)}});
+// Whatever is on screen is stored the moment the app is closed or put away
+const stow=()=>{if(mine){clearTimeout(keep.t);keep()}};addEventListener('pagehide',stow);document.addEventListener('visibilitychange',()=>{if(document.hidden)stow()});
 $('make').onclick=()=>{if(mine){S=mine;at=0;shut()}else begin()};
 $('more').onclick=()=>{if(cur||mode)shut();$('states').scrollIntoView({behavior:'smooth'});$('list').querySelector('button').focus({preventScroll:true})};
 $('sample').onclick=()=>{S=SAMPLE;at=0;shut();scrollTo({top:0})};
@@ -134,8 +139,8 @@ function print(L,p,n,slot,date){const key=keyOf(p,L.i+n),s=hash(L.k+n+(S.mix[L.k
  const on=sel&&sel.k==L.k&&sel.p==key,u=Store.peek(p),q=v=>(v*z).toFixed(2)+'cqw',t=s%7%3;
  const fast=kind=='deckle'&&s%5?'<i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>':s%4==1?`<img class="tp a" src="tex/tape${t}.webp" alt=""><img class="tp b" src="tex/tape${t}.webp" alt="">`:`<img class="tp" src="tex/tape${t}.webp" alt="">`;
  return `<button class="print" data-pic="${L.i+n}" data-key="${esc(key)}"${deco?` aria-pressed="${!!on}"`:''} style="${box(x,y,W*z,H*z)};--r:${r.toFixed(2)}deg;--q:${rnd('q'+L.k+n,7).toFixed(1)}deg" aria-label="${esc(STATES[L.s].n)}, photo ${L.i+n+1}"><span class="face ${kind}"${kind=='deckle'?` style="${deckle(W,H)}"`:''}><img ${u?`src="${esc(u)}"`:`data-id="${esc(p.id)}"${p.c?` data-c="${p.c.join()}"`:''}${p.o?` data-o="${p.o}"`:''}`} alt="" draggable="false" style="left:${q(m)};top:${q(m)};width:${q(iw)};height:${q(ih)}">${kind=='seventies'&&date?`<em style="font-size:${q(2.3)};bottom:${q(1)};right:${q(m)}">${esc(date)}</em>`:''}</span>${fast}</button>`}
-const artId=(kind,k)=>{const v=S.states[k];return kind=='card'?`card:${k}:${v.pics.slice(0,5).map((p,i)=>p.id?Store.vid(p):'s'+i).join()}${own()?'':'~'}`:`stamp:${k}:${v.pics[0]?v.pics[0].id?Store.vid(onStamp(v.pics[0])):'s':''}:${year(v.when)}${own()?'':'~'}`};
-const art=(kind,k)=>{const v=S.states[k];if(!v)return Promise.resolve('');return Art.make(artId(kind,k),async()=>{const u=await Promise.all(v.pics.slice(0,kind=='card'?5:1).map(p=>kind=='card'?Store.large(p):Store.thumb(onStamp(p))));return kind=='card'?Art.postcard(k,u.filter(Boolean)):Art.stamp(k,u[0],year(v.when))})};
+const artId=(kind,k)=>{const v=S.states[k];return kind=='card'?`card:${k}:${v.pics.slice(0,5).map((p,i)=>p.id?Store.vid(p):'s'+i).join()}${own()?'':'~'}`:`stamp:${k}:${first(v)?first(v).id?Store.vid(onStamp(first(v))):'s':''}:${year(v.when)}${own()?'':'~'}`};
+const art=(kind,k)=>{const v=S.states[k];if(!v)return Promise.resolve('');return Art.make(artId(kind,k),async()=>{const u=await Promise.all((kind=='card'?v.pics.slice(0,5):[first(v)].filter(Boolean)).map(p=>kind=='card'?Store.large(p):Store.thumb(onStamp(p))));return kind=='card'?Art.postcard(k,u.filter(Boolean)):Art.stamp(k,u[0],year(v.when))})};
 const artImg=(kind,k,alt='')=>{const u=Art.peek(artId(kind,k));return `<img class="${kind}" ${u?`src="${u}"`:`data-art="${kind}:${k}"`} alt="${esc(alt)}" draggable="false">`};
 const penSize=n=>Math.min(18.5,176/n.length);
 // Four ways to letter a state's name
@@ -196,11 +201,13 @@ $('book').addEventListener('pointercancel',()=>sx=null);$('book').addEventListen
 $('book').addEventListener('click',e=>{if(Date.now()-swiped<350)return;const f=e.target.closest('[data-fill]');if(f)return open(f.dataset.fill);if(e.target.closest('.cover')&&!deco)return turn(1);const b=e.target.closest('[data-pic]');if(b&&!deco)look(leaves[+b.closest('.page').dataset.i].s,+b.dataset.pic)});
 let was=small();addEventListener('resize',()=>{if(was!=small()){const k=(leaves[was?at:at+1]||leaves[at]).k;was=small();sel=null;plan();at=Math.max(0,leaves.findIndex(l=>l.k==k));book()}});
 
+// Chooses which photo fills the state
+async function putOnMap(k,id){S.states[k].top=id;keep();await refresh(k)}
 // A photo up close
 async function look(k,n){const v=S.states[k],p=v.pics[n];$('bigPic').src=await Store.large(p);$('bigPic').alt=`${STATES[k].n}, photo ${n+1}`;
- $('bigRow').innerHTML=`<button class="sign" id="bigShut">Close</button>${own()?`<button class="link" id="bigAdj">Adjust photo</button>${n?'<button class="link" id="bigMap">Use it on the map</button>':''}<button class="link" id="bigOff">Remove photo</button>`:''}`;$('big').showModal();
+ $('bigRow').innerHTML=`<button class="sign" id="bigShut">Close</button>${own()?`<button class="link" id="bigAdj">Adjust photo</button>${p!=first(v)?'<button class="link" id="bigMap">Use it on the map</button>':''}<button class="link" id="bigOff">Remove photo</button>`:''}`;$('big').showModal();
  $('bigShut').onclick=()=>$('big').close();if(!own())return;$('bigAdj').onclick=()=>{$('big').close();adjust(k,n,'album')};
- if(n)$('bigMap').onclick=async()=>{v.pics.splice(n,1);v.pics.unshift(p);keep();$('big').close();await refresh(k);say(`That photo now fills ${STATES[k].n}.`,()=>adjust(k,0,'map'),'Adjust it')};
+ if($('bigMap'))$('bigMap').onclick=async()=>{$('big').close();await putOnMap(k,p.id);say(`That photo now fills ${STATES[k].n}.`,()=>adjust(k,n,'map'),'Adjust it')};
  $('bigOff').onclick=()=>{v.pics.splice(n,1);keep();$('big').close();refresh();let gone=setTimeout(()=>Store.drop(p.id),12000);say('Photo removed.',()=>{clearTimeout(gone);v.pics.splice(n,0,p);keep();refresh()})}}
 $('big').addEventListener('click',e=>{if(e.target==$('big'))$('big').close()});
 
@@ -223,15 +230,15 @@ function stage(){const m=M(),[x,y,X,Y]=boxOf(m),W=X-x,H=Y-y,g=Math.max(W,H)*(m.k
  $('stage').setAttribute('viewBox',`${x-g} ${y-g} ${W+2*g} ${H+2*g}`);
  $('stage').innerHTML=`<clipPath id="win"><path d="${d}"/></clipPath>${m.k?Object.entries(STATES).filter(([k])=>k!=m.k).map(([,s])=>`<path class="o" d="${s.d}"/>`).join(''):''}${live('opacity=".28"')}${live('clip-path="url(#win)"')}<path class="edge" d="${d}"/>`;
  $('adjTip').textContent='Drag the photo to move it.';
- $('mini').innerHTML=m.k?Object.entries(STATES).map(([k,s])=>{const v=S.states[k],[a,b,c,e]=s.b,u=v&&Store.small(onMap(v.pics[0]));return k==m.k?'':u?`<image href="${esc(u)}" x="${a}" y="${b}" width="${c-a}" height="${e-b}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>`:`<path class="${v?'f':'o'}" d="${s.d}"/>`}).join('')+live('clip-path="url(#win)"')+`<path class="edge" d="${d}"/>`:'';$('adjMap').hidden=!m.k;$('adjust').classList.toggle('two',!!m.k);
+ $('mini').innerHTML=m.k?Object.entries(STATES).map(([k,s])=>{const v=S.states[k],[a,b,c,e]=s.b,u=v&&Store.small(onMap(first(v)));return k==m.k?'':u?`<image href="${esc(u)}" x="${a}" y="${b}" width="${c-a}" height="${e-b}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>`:`<path class="${v?'f':'o'}" d="${s.d}"/>`}).join('')+live('clip-path="url(#win)"')+`<path class="edge" d="${d}"/>`:'';$('adjMap').hidden=!m.k;$('adjust').classList.toggle('two',!!m.k);
  $('adjShape').hidden=!!m.k||!!E.rig;$('adjShape').innerHTML=SHAPES.map(([n,a])=>`<button data-a="${a}" aria-pressed="${near(m.ar,a||E.o)&&(!a||!near(a,E.o))}">${n}</button>`).join('');
  for(const b of $('adjTabs').children)b.setAttribute('aria-pressed',b.dataset.m==E.mode);place()}
 function showAdjust(e){E=e;$('adjTabs').hidden=Object.keys(e.modes).length<2;$('adjust').classList.toggle('tabs',!$('adjTabs').hidden);$('adjTabs').innerHTML=Object.entries(e.modes).map(([k,m])=>`<button data-m="${k}">${m.name}</button>`).join('');$('adjust').showModal();stage()}
 const tidyPart=c=>c&&c.map(v=>+v.toFixed(5));
 async function adjust(k,n,mode){const v=S.states[k],p=v&&v.pics[n];if(!p||!own())return;const o=wholeA(p),picture=o=>Store.large({id:p.id,o}),url=await picture(p.o);if(!url)return;const modes={};
- if(!n)modes.map={name:'On the map',k,ar:stateA(k),c:p.m};modes.album={name:'In the album',ar:p.a||1.5,c:p.c};
+ const main=p==first(v);if(main)modes.map={name:'On the map',k,ar:stateA(k),c:p.m};modes.album={name:'In the album',ar:p.a||1.5,c:p.c};
  showAdjust({url,o,picture,turned:p.o||0,modes,mode:modes[mode]?mode:'album',done:async()=>{const was={a:p.a,c:p.c,m:p.m,o:p.o},put=async q=>{for(const i of ['a','c','m','o'])if(q[i])p[i]=q[i];else delete p[i];keep();await refresh('');Store.tidy(p.id,[p.id,Store.vid(p),Store.vid(onMap(p)),Store.vid(onStamp(p))]);if(mode=='album'){const i=leaves.findIndex(l=>l.s==k&&l.pics.includes(p));if(i>=0){at=i;book()}}};
-  const c=modes.album.c,all=!c||c[2]>.997&&c[3]>.997,q={o:E.turned,a:all?+E.o.toFixed(4):+(E.o*c[2]/c[3]).toFixed(4),c:all?undefined:tidyPart(c),m:n?p.m:tidyPart(modes.map.c)};
+  const c=modes.album.c,all=!c||c[2]>.997&&c[3]>.997,q={o:E.turned,a:all?+E.o.toFixed(4):+(E.o*c[2]/c[3]).toFixed(4),c:all?undefined:tidyPart(c),m:main?tidyPart(modes.map.c):p.m};
   await put(q);say('Photo adjusted.',()=>put(was))}})}
 async function adjustRig(){if(!rigRaw)return;const im=await img(rigRaw.src);if(!im)return;const t=rigRaw.o||0,o=t%2?im.height/im.width:im.width/im.height,picture=async o=>o?Store.canvas(im,1600,null,o).toDataURL('image/jpeg',.9):rigRaw.src;
  showAdjust({url:await picture(t),o,picture,turned:t,rig:true,modes:{cover:{name:'On the cover',ar:4/3,c:rigRaw.c}},mode:'cover',done:()=>{const r=tidyPart(rectOf(E.modes.cover)),n=$('rvName').value;rigPhoto=Store.canvas(im,1600,r,E.turned).toDataURL('image/jpeg',.86);rigRaw={src:rigRaw.src,c:r,o:E.turned};side();$('rvName').value=n}})}
@@ -291,7 +298,7 @@ async function picture(){
  g.fillStyle='#fff';let z=150;do g.font=`800 ${z}px ${F}`;while(g.measureText(S.name).width>1290&&(z-=5)>50);g.fillText(S.name,92,196);
  g.save();g.translate(92,236);g.scale(1.35,1.35);g.lineJoin='round';g.strokeStyle='#5a3819';g.lineWidth=1.6;
  for(const k in STATES)if(!S.states[k]){const p=new Path2D(STATES[k].d);g.fillStyle='#7b5633';g.fill(p);g.stroke(p)}
- for(const [k,v] of sorted()){const m=STATES[k],p=new Path2D(m.d),[x,y,X,Y]=m.b,w=X-x,h=Y-y,u=Store.small(onMap(v.pics[0])),im=u&&await img(u);
+ for(const [k,v] of sorted()){const m=STATES[k],p=new Path2D(m.d),[x,y,X,Y]=m.b,w=X-x,h=Y-y,u=Store.small(onMap(first(v))),im=u&&await img(u);
   if(im){g.save();g.clip(p);const s=Math.max(w/im.width,h/im.height);g.drawImage(im,x+w/2-im.width*s/2,y+h/2-im.height*s/2,im.width*s,im.height*s);g.restore()}
   else{g.fillStyle='#fff';g.fill(p);if(m.a>2500){g.fillStyle='#5a3819';g.font=`700 20px ${F}`;g.textAlign='center';g.fillText(k,m.c[0],m.c[1]+7);g.textAlign='left'}}
   g.stroke(p)}
@@ -307,13 +314,21 @@ const canSave=f=>{saver=f;$('save').hidden=false;$('hint').hidden=true;backs(tru
 canSave(async(n,b)=>{const f=new File([b],n,{type:b.type});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(e=>{throw e.name=='AbortError'?{code:'declined'}:e});
  const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=n;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000)});
 
-// Backup: every photo, sticker and note in one file
-async function backup(){if(busy)return;busy=true;try{
+// Backup: every photo, sticker and note in one file, with steps for the device they're on
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1;
+const canShare=()=>{try{return matchMedia('(pointer:coarse)').matches&&!!navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.zip',{type:'application/zip'})]})}catch{return false}};
+const backupName=()=>{const d=new Date;return `${mine.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'Our RV'} RV album ${MON[d.getMonth()].slice(0,3)} ${d.getDate()} ${d.getFullYear()}.zip`};
+const backupSteps=()=>canShare()?ios?['Tap “Save the file”, then “Save to Files”.','Choose iCloud Drive and tap Save. That way there’s a copy off your phone.']:['Tap “Save the file”, then choose Drive.','Tap Save. That way there’s a copy off your phone.']
+ :matchMedia('(pointer:coarse)').matches?['Tap “Save the file”. It goes to Downloads, in your phone’s Files app.','Share it from there to Google Drive, or email it to yourself. That way there’s a copy off your phone.']
+ :['Click “Save the file”. It goes to your Downloads folder.','Copy it to a USB stick or a cloud folder. That way there’s a copy off this computer.'];
+let packing=0;
+async function backup(){if(busy||!mine)return;const run=++packing,n=backupName(),go=$('bkGo');$('bkName').textContent=n;$('bkSteps').innerHTML=[...backupSteps(),'Keep the name it comes with. You don’t need to open the file.'].map(s=>`<li>${s}</li>`).join('');go.disabled=true;go.textContent='Getting it ready';$('bkSize').textContent='';$('bk').showModal();try{
  const names={},list=[];for(const [k,v] of Object.entries(mine.states))v.pics.forEach((p,i)=>list.push([p.id,`${STATES[k].n} ${i+1}.jpg`]));mine.loose.forEach((p,i)=>list.push([p.id,`No state yet ${i+1}.jpg`]));
- const z=await Store.zip((async function*(){let i=0;for(const [id,n] of list){say(`Packing photo ${++i} of ${list.length}`);const r=await Store.get(id);if(r){names[id]=n;yield ['photos/'+n,r.b]}}yield ['trip.json',new TextEncoder().encode(JSON.stringify({kind:'rv-map',v:1,files:names,map:mine})).buffer]})());
- const n=(mine.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'Our RV')+' backup.zip',ok=async()=>{mine.fresh=0;await keep();draw();say('Backup saved. Keep it somewhere safe.')};try{await saver(n,z);await ok()}catch(e){if(!e||e.name!='NotAllowedError')throw e;
- // Phones only open their save sheet right after a tap, and packing took too long
- say('Your backup is ready.',()=>saver(n,z).then(ok,()=>say('The backup wasn’t saved.')),'Save it');clearTimeout(say.t)}}catch(e){say(e&&e.code=='declined'?'The backup wasn’t saved.':'The backup couldn’t be saved here. Try again, or use a computer.')}finally{busy=false}}
+ const z=await Store.zip((async function*(){let i=0;for(const [id,n] of list){if(run!=packing)throw {stop:true};if(++i%5==1)go.textContent=`Getting it ready, ${i} of ${list.length}`;const r=await Store.get(id);if(r){names[id]=n;yield ['photos/'+n,r.b]}}yield ['trip.json',new TextEncoder().encode(JSON.stringify({kind:'rv-map',v:1,files:names,map:mine})).buffer]})());
+ if(run!=packing)return;const mb=z.size/1e6;$('bkSize').textContent=` (${mb<1?'under 1':Math.round(mb)} MB)`;go.disabled=false;go.textContent='Save the file';
+ go.onclick=async()=>{go.disabled=true;try{await saver(n,z);mine.fresh=0;await keep();draw();$('bk').close();say('Backup saved. Save a new one after your next trip.')}catch(e){go.disabled=false;$('bkSize').textContent=e&&e.code=='declined'?' (not saved yet)':' (that didn’t work, try again)'}}
+ }catch(e){if(e&&e.stop)return;$('bk').close();say('The backup couldn’t be made here. Try again, or use a computer.')}}
+$('bkNo').onclick=()=>$('bk').close();$('bk').addEventListener('close',()=>packing++);
 for(const b of document.querySelectorAll('[data-backup]'))b.onclick=backup;
 const str=(v,n)=>typeof v=='string'?v.slice(0,n):'',num=(v,a,b,d)=>Number.isFinite(+v)?clamp(+v,a,b):d;
 const part=c=>Array.isArray(c)&&c.length==4&&c.every(v=>typeof v=='number'&&v>=0&&v<=1)&&c[2]>=.02&&c[3]>=.02&&c[0]+c[2]<1.001&&c[1]+c[3]<1.001?c:null,jpegUrl=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
@@ -321,7 +336,7 @@ async function restore(file){if(busy)return;busy=true;try{
  const get=await Store.unzip(file),j=JSON.parse(await (await get('trip.json')).text());if(j.kind!='rv-map'||!j.map)throw 0;const m=j.map,n={name:str(m.name,16)||'Our RV',photo:jpegUrl.test(m.photo)?m.photo:'',paper:PAPERS[m.paper]?m.paper:'black',states:{},loose:[],deco:{},lay:{},mix:{},fade:m.fade!==false,fresh:0},was={};if(n.photo&&m.rig&&jpegUrl.test(m.rig.src)&&part(m.rig.c))n.rig={src:m.rig.src,c:m.rig.c,o:num(m.rig.o,0,7,0)|0};
  const all=Object.values(m.states||{}).reduce((s,v)=>s+(v.pics||[]).length,0)+(m.loose||[]).length;let c=0;
  const bring=async p=>{say(`Opening photo ${++c} of ${all}`);const f=j.files&&j.files[p.id],b=f&&await get('photos/'+f);if(!b)return null;const q=new Blob([b],{type:'image/jpeg'});const w=await Store.put(q,await q.arrayBuffer());was[p.id]=w.id;const keepC=part(p.c),keepM=part(p.m);const o=[1,2,3,4,5,6,7].includes(p.o)?p.o:0;if(o){w.o=o;if(o%2)w.a=+(1/w.a).toFixed(4)}if(keepC){w.a=+(w.a*keepC[2]/keepC[3]).toFixed(4);w.c=keepC}if(keepM)w.m=keepM;return w};
- for(const k in STATES){const v=(m.states||{})[k];if(!v)continue;const pics=[];for(const p of v.pics||[]){const q=await bring(p);if(q)pics.push(q)}n.states[k]={when:str(v.when,30),what:str(v.what,110),t:num(v.t,0,1e9,0),pics}}
+ for(const k in STATES){const v=(m.states||{})[k];if(!v)continue;const pics=[];for(const p of v.pics||[]){const q=await bring(p);if(q)pics.push(q)}n.states[k]={when:str(v.when,30),what:str(v.what,110),t:num(v.t,0,1e9,0),pics};if(was[v.top])n.states[k].top=was[v.top]}
  for(const p of m.loose||[]){const q=await bring(p);if(q)n.loose.push(/^\d{4}-\d\d-\d\d$/.test(p.d)?{...q,d:p.d}:q)}
  for(const [k,l] of Object.entries(m.deco||{}))if(/^(title|stamps|back|[A-Z]{2}:\d{1,3})$/.test(k)&&Array.isArray(l))n.deco[k]=l.slice(0,40).filter(d=>d&&(Object.hasOwn(STICKERS,d.s)||/^tape[0-2]$/.test(d.s)||typeof d.s=='string'&&d.s.startsWith('pencil:')&&Object.hasOwn(DOODLES,d.s.slice(7))||/^shape:[A-Z]{2}$/.test(d.s))).map(d=>({s:d.s,x:num(d.x,2,98,50),y:num(d.y,2,123,60),r:num(d.r,-360,360,0),z:num(d.z,8,60,18)}));
  for(const [k,l] of Object.entries(m.lay||{}))if(/^[A-Z]{2}:\d{1,3}$/.test(k)&&l)for(const [p,d] of Object.entries(l))if(was[p]&&d)(n.lay[k]=n.lay[k]||{})[was[p]]={x:num(d.x,2,98,50),y:num(d.y,2,123,60),r:num(d.r,-360,360,0),z:num(d.z,.35,2.4,1)};for(const [k,x] of Object.entries(m.mix||{}))if(/^[A-Z]{2}:\d{1,3}$/.test(k))n.mix[k]=num(x,0,1e6,0)|0;
@@ -333,6 +348,6 @@ async function start(){draw();side();book();const m=await Store.loadMap();if(!m|
  for(const v of Object.values(m.states)){if(!v.pics){v.pics=[];if(v.photo)try{const [h,b]=v.photo.split(','),u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));v.pics.push(await Store.put(new Blob([u],{type:h.slice(5,h.indexOf(';'))})))}catch{}}delete v.photo;delete v.a;delete v.c}
  m.deco=m.deco||{};m.lay=m.lay||{};m.mix=m.mix||{};m.loose=m.loose||[];m.paper=PAPERS[m.paper]?m.paper:'black';m.fresh=m.fresh||0;
  // If the page was closed while a photo was still being stored, let go of its empty place
- const have=await Store.ids();if(have){const h=new Set(have),is=p=>h.has(p.id);for(const v of Object.values(m.states))v.pics=v.pics.filter(is);m.loose=m.loose.filter(is)}mine=m;S=m;keep();await refresh()}
+ const have=await Store.ids();if(have){const h=new Set(have),is=p=>h.has(p.id);for(const v of Object.values(m.states))v.pics=v.pics.filter(is);m.loose=m.loose.filter(is)}const cutOff=m.left;delete m.left;mine=m;S=m;keep();await refresh();if(cutOff)say('Some photos didn’t finish adding last time. Please add those again.')}
 start();
 }

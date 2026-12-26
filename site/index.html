@@ -172,7 +172,7 @@ footer p{max-width:74ch}label.link{display:inline-grid;align-items:center;positi
 #undo .link{text-decoration-color:currentColor}@media(max-width:380px){#adjust>.row{gap:4px 14px}#adjust .sign{padding:8px 14px}}@media(max-width:860px){#undo{z-index:10}main:has(.sheet)~#undo{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}}
 dialog{border:0;padding:clamp(18px,3vw,30px);border-radius:8px;background:var(--bg);color:var(--ink);width:min(820px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 dialog::backdrop{background:#10130ed9}
-#shape{cursor:pointer}#shape svg{display:block;width:100%;height:min(260px,27dvh)}#card .step{justify-content:center}
+#bk{max-width:560px}#bk h2{font-size:32px;margin-bottom:10px}#bkFile{margin-top:14px;padding:12px 16px;border-radius:6px;background:var(--land);overflow-wrap:anywhere}#bkSteps{margin:16px 0;padding-left:1.4em;display:grid;gap:8px;font-weight:600}#bkGo:disabled{opacity:.6;cursor:default}#shape{cursor:pointer}#shape svg{display:block;width:100%;height:min(260px,27dvh)}#card .step{justify-content:center}#topTip{margin-bottom:8px}#topTip b{display:block}#tops{display:flex;gap:10px;overflow-x:auto;padding:5px 5px 10px;margin:-5px -5px 0;scrollbar-width:thin}#tops button{flex:none;width:76px;height:76px;padding:0;border:0;border-radius:5px;background:var(--land)}#tops img{display:block;width:100%;height:100%;object-fit:cover;border-radius:5px}#tops [aria-pressed=true]{outline:4px solid var(--mark);outline-offset:1px}
 #adjust{width:min(680px,calc(100vw - 24px))}#adjust.two{width:min(1080px,calc(100vw - 24px))}#adjust h2{font-size:clamp(28px,3vw,36px)}#adjust h3{font-size:20px;margin-bottom:8px}
 .adjTop{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{min-height:48px;padding:4px 16px;border:2px solid var(--soft);border-radius:8px;background:none;font-weight:700}.seg button:hover{border-color:var(--ink)}.seg [aria-pressed=true]{background:var(--sign);border-color:var(--sign);color:#fff}
@@ -195,6 +195,10 @@ dialog::backdrop{background:#10130ed9}
 <div class="zoom"><button class="step" id="zoomOut" aria-label="Zoom out"></button><input type="range" id="zoom" min="0" max="100" step="1" aria-label="Zoom"><button class="step" id="zoomIn" aria-label="Zoom in"></button></div><div class="pairs"><button class="step" id="flip"></button><button class="step" id="turnR"></button></div><div class="seg" id="adjShape"></div></div>
 <div id="adjMap"><h3>On your map</h3><svg id="mini" viewBox="0 0 975 610" aria-hidden="true"></svg></div></div>
 <div class="row"><button class="sign" id="adjDone">Done</button><button class="link" id="adjReset">Start again</button><button class="link" id="adjNo">Cancel</button></div></dialog>
+<dialog id="bk" aria-labelledby="bkTitle"><h2 id="bkTitle">Save a backup</h2><p>One file with your whole map and album. If your device is lost or cleared, this brings it all back.</p>
+<p id="bkFile"><b id="bkName"></b><span id="bkSize"></span></p><ol id="bkSteps"></ol>
+<p><b>To get it back:</b> open this site on any phone or computer, tap “Open a backup” at the bottom, and choose this file.</p>
+<div class="row"><button class="sign" id="bkGo">Save the file</button><button class="link" id="bkNo">Not now</button></div></dialog>
 <dialog id="phone" aria-labelledby="phoneTitle"><h2 id="phoneTitle"></h2><p id="phoneWhy"></p><ol id="phoneSteps"></ol><div class="row"><button class="sign" id="phoneOk">Got it</button><button class="link" id="phoneGo">Keep going here</button></div></dialog>
 <dialog id="big" aria-label="Photo"><img id="bigPic" alt=""><div class="row" id="bigRow"></div></dialog>
 
