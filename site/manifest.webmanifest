@@ -2,7 +2,7 @@
  "id": "/",
  "name": "Been there, parked that",
  "short_name": "Parked That",
- "description": "Fill a map of the U.S. with your own RV photos and turn them into a photo album. Free, no account, and your photos stay on your device.",
+ "description": "Fill a map of the U.S. with photos from your own trips and turn them into a photo album. Free, no account, and your photos stay on your device.",
  "start_url": "/",
  "scope": "/",
  "display": "standalone",

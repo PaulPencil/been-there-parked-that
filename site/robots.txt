@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://been-there-parked-that.paulio.workers.dev/sitemap.xml

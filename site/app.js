@@ -207,7 +207,7 @@
     $('head').lastElementChild.hidden = mode == 'setup';
     el.className = cur || mode ? 'sheet' : '';
     if (mode == 'setup')
-      el.innerHTML = `<div id="card"><h2>What’s your RV called?</h2><label>Name<input type="text" id="rvName" maxlength="16" autocomplete="off" value="${esc(mine ? mine.name : '')}" placeholder="Dolly, Big Blue, The Bus"></label>${rigPhoto ? `<img id="photo" src="${esc(rigPhoto)}" alt=""><button class="step" id="adjRig">${icon('crop')}Adjust photo</button>` : ''}${pick(rigPhoto, rigPhoto ? 'Change the photo' : 'Add a photo of it')}<div class="row"><button class="sign" id="ok">Start the map</button><button class="link" id="no">Not now</button></div></div>`;
+      el.innerHTML = `<div id="card"><h2>Name your map</h2><label>Your RV, car or family name<input type="text" id="rvName" maxlength="16" autocomplete="off" value="${esc(mine ? mine.name : '')}" placeholder="Dolly, The Millers"></label>${rigPhoto ? `<img id="photo" src="${esc(rigPhoto)}" alt=""><button class="step" id="adjRig">${icon('crop')}Adjust photo</button>` : ''}${pick(rigPhoto, rigPhoto ? 'Change the photo' : 'Add a photo for the cover')}<div class="row"><button class="sign" id="ok">Start the map</button><button class="link" id="no">Not now</button></div></div>`;
     else if (mode == 'loose') {
       const L = S.loose.slice(0, 24);
       el.innerHTML = `<div id="card"><h2>${S.loose.length == 1 ? 'Where was this?' : 'Where were these?'}</h2><p>${S.loose.length == 1 ? 'This photo doesn’t say which state.' : 'These photos don’t say which state. Tap any from a different state to leave them out for now.'}</p><div id="pickers">${L.map((p) => `<button data-p="${esc(p.id)}" aria-pressed="true" aria-label="Photo"><img src="${esc(Store.small(p))}" alt=""></button>`).join('')}</div><label>State<select id="toState"><option value="">Choose a state</option>${Object.entries(
@@ -613,7 +613,7 @@
           paper: S.paper || 'black',
           fresh: 0,
         };
-        mine.name = $('rvName').value.trim() || 'Our RV';
+        mine.name = $('rvName').value.trim() || 'Our travels';
         mine.photo = rigPhoto || '';
         if (rigRaw && (rigRaw.c || rigRaw.o)) mine.rig = rigRaw;
         else delete mine.rig;
@@ -1912,7 +1912,7 @@
       w,
     );
   };
-  const stem = () => S.name.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'Our RV',
+  const stem = () => S.name.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'Our travels',
     today = () => {
       const d = new Date();
       return `${MON[d.getMonth()].slice(0, 3)} ${d.getDate()} ${d.getFullYear()}`;
@@ -1989,7 +1989,7 @@
         }
         if (kind == 'pdf')
           ((files = [
-            new File([await Press.pdf(out, `${S.name} RV album`)], `${name} RV album ${today()}.pdf`, {
+            new File([await Press.pdf(out, `${S.name} album`)], `${name} album ${today()}.pdf`, {
               type: 'application/pdf',
             }),
           ]),
@@ -2012,7 +2012,7 @@
                     })(),
                   ),
                 ],
-                `${name} RV album pages ${today()}.zip`,
+                `${name} album pages ${today()}.zip`,
                 { type: 'application/zip' },
               ),
             ];
@@ -2188,7 +2188,7 @@
   $('shutPic').onclick = () => $('share').close();
   $('save').onclick = async () => {
     try {
-      await saver('our-rv-map.jpg', blob);
+      await saver('our-map.jpg', blob);
       $('save').textContent = 'Saved';
     } catch {
       $('hint').hidden = false;
@@ -2232,7 +2232,7 @@
   };
   const backupName = () => {
     const d = new Date();
-    return `${mine.name.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'Our RV'} RV album backup ${MON[d.getMonth()].slice(0, 3)} ${d.getDate()} ${d.getFullYear()}.zip`;
+    return `${mine.name.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'Our travels'} album backup ${MON[d.getMonth()].slice(0, 3)} ${d.getDate()} ${d.getFullYear()}.zip`;
   };
   const backupSteps = () =>
     canShare()
@@ -2344,7 +2344,7 @@
       if (j.kind != 'rv-map' || !j.map) throw 0;
       const m = j.map,
         n = {
-          name: str(m.name, 16) || 'Our RV',
+          name: str(m.name, 16) || 'Our travels',
           photo: jpegUrl.test(m.photo) ? m.photo : '',
           paper: PAPERS[m.paper] ? m.paper : 'black',
           states: {},
