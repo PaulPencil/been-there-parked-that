@@ -1,0 +1,10 @@
+{
+  // Tells Cloudflare to serve the "site" folder as is. No server code runs.
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "been-there-parked-that",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "404-page"
+  }
+}

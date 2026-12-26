@@ -1,0 +1,33 @@
+{
+ "id": "/",
+ "name": "Been there, parked that",
+ "short_name": "Parked That",
+ "description": "Fill a map of the U.S. with your own RV photos and turn them into a photo album. Free, no account, and your photos stay on your device.",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
+ "categories": [
+  "travel",
+  "photo"
+ ],
+ "icons": [
+  {
+   "src": "/icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

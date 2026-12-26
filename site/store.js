@@ -1,0 +1,58 @@
+// Everything here runs on the person's own device. Photos are never sent anywhere.
+const Store=(()=>{
+const T=new Map,B=new Map; // small and large picture addresses, by photo id
+let broken=false;
+const DB=new Promise(r=>{try{const q=indexedDB.open('rvmap',2);q.onupgradeneeded=()=>{for(const n of ['m','p'])if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n)};q.onsuccess=()=>{q.result.onversionchange=()=>q.result.close();r(q.result)};q.onerror=()=>r(null)}catch{r(null)}});
+const tx=async(s,mode,f)=>{const d=await DB;if(!d)throw new Error('no storage');return new Promise((ok,no)=>{const t=d.transaction(s,mode),q=f(t.objectStore(s));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error||new Error('storage'))})};
+const mem=new Map; // used only when the browser refuses to store
+const saveMap=m=>tx('m','readwrite',s=>s.put(m,'v1')).catch(()=>{broken=true});
+const loadMap=()=>tx('m','readonly',s=>s.get('v1')).catch(()=>undefined);
+const get=async id=>mem.get(id)||await tx('p','readonly',s=>s.get(id)).catch(()=>undefined);
+const jpg=b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'}));
+
+const canvasJpeg=(im,max,q)=>new Promise((ok,no)=>{const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,z=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*z));c.height=Math.max(1,Math.round(h*z));const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{c.width=c.height=1;b?b.arrayBuffer().then(ok,no):no(new Error('picture'))},'image/jpeg',q)});
+async function opened(blob){const u=URL.createObjectURL(blob),im=new Image;im.src=u;try{await im.decode()}catch(e){URL.revokeObjectURL(u);throw e}return [im,()=>URL.revokeObjectURL(u)]}
+// Shrinks a photo, which also drops hidden data such as where it was taken, then stores a large and a small copy
+async function put(file,ready){
+ const [im,done]=await opened(file);
+ try{const a=+(im.naturalWidth/im.naturalHeight).toFixed(3),b=ready||await canvasJpeg(im,1600,.8),s=await canvasJpeg(im,560,.76),id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2),rec={b,s};
+  try{await tx('p','readwrite',o=>o.put(rec,id))}catch(e){if(e&&e.name=='QuotaExceededError'){e.full=true;throw e}broken=true;mem.set(id,rec)}
+  T.set(id,jpg(s));return {id,a}}
+ finally{done()}}
+const drop=id=>{mem.delete(id);for(const m of [T,B])if(m.has(id)){URL.revokeObjectURL(m.get(id));m.delete(id)}return tx('p','readwrite',s=>s.delete(id)).catch(()=>{})};
+const small=p=>p?p.src||T.get(p.id)||'':'';
+async function thumb(p){if(!p||p.src||T.has(p.id))return small(p);const r=await get(p.id);if(r&&!T.has(p.id))T.set(p.id,jpg(r.s));return small(p)}
+async function large(p){if(p.src)return p.src;if(B.has(p.id)){const u=B.get(p.id);B.delete(p.id);B.set(p.id,u);return u}
+ const r=await get(p.id);if(!r)return '';if(B.has(p.id))return B.get(p.id);const u=jpg(r.b);B.set(p.id,u);if(B.size>30){const [k,v]=B.entries().next().value;B.delete(k);URL.revokeObjectURL(v)}return u}
+
+// Reads the date and place a camera wrote into the photo
+async function facts(file){try{const v=new DataView(await file.slice(0,393216).arrayBuffer()),n=v.byteLength;let o=-1;
+ for(let i=0;i<n-14;i++)if(v.getUint32(i)==0x45786966&&v.getUint16(i+4)==0&&(v.getUint16(i+6)==0x4949||v.getUint16(i+6)==0x4d4d)){o=i+6;break}
+ if(o<0)return {};const le=v.getUint16(o)==0x4949,u2=p=>v.getUint16(o+p,le),u4=p=>v.getUint32(o+p,le);
+ const dir=p=>{const m={},c=Math.min(u2(p),200);for(let i=0;i<c;i++){const e=p+2+i*12;m[u2(e)]=e}return m},text=(e,l)=>{const c=u4(e+4),p=c>4?u4(e+8):e+8;let s='';for(let i=0;i<Math.min(c,l);i++)s+=String.fromCharCode(v.getUint8(o+p+i));return s};
+ const d0=dir(u4(4)),r={};if(d0[0x8769]){const x=dir(u4(d0[0x8769]+8)),e=x[0x9003]||d0[0x0132];if(e){const m=text(e,19).match(/^((?:19|20)\d\d):(\d\d):(\d\d)/);if(m&&+m[2]>0&&+m[2]<13)r.d=`${m[1]}-${m[2]}-${m[3]}`}}
+ if(d0[0x8825])try{const g=dir(u4(d0[0x8825]+8));if(g[1]&&g[2]&&g[3]&&g[4]){const deg=e=>{const p=u4(e+8);let s=0;for(let i=0;i<3;i++){const b=u4(p+i*8+4);s+=b?u4(p+i*8)/b/60**i:0}return s},la=deg(g[2])*(text(g[1],1)=='S'?-1:1),lo=deg(g[4])*(text(g[3],1)=='W'?-1:1);if(la||lo)r.at=[lo,la]}}catch{}
+ return r}catch{return {}}}
+// Longitude and latitude to a state: the same Albers projection the map is drawn in
+const R=Math.PI/180,conic=(rot,c,p1,p2,k,tx,ty)=>{const s1=Math.sin(p1*R),n=(s1+Math.sin(p2*R))/2,C=1+s1*(2*n-s1),r0=Math.sqrt(C)/n,raw=(l,f)=>{const r=Math.sqrt(Math.max(0,C-2*n*Math.sin(f)))/n;return [r*Math.sin(l*n),r0-r*Math.cos(l*n)]},o=raw(c[0]*R,c[1]*R);return (lo,la)=>{let l=lo+rot;l=((l+540)%360+360)%360-180;const q=raw(l*R,la*R);return [tx+k*(q[0]-o[0]),ty-k*(q[1]-o[1])]}};
+const K=1300,CX=487.5,CY=305,main=conic(96,[-.6,38.7],29.5,45.5,K,CX,CY),ak=conic(154,[-2,58.5],55,65,K*.35,CX-.307*K,CY+.201*K),hi=conic(157,[-3,19.9],8,18,K,CX-.205*K,CY+.212*K);
+const project=(lo,la)=>la>51&&lo<-129||la>51&&lo>170?ak(lo,la):la<24&&lo<-150?hi(lo,la):main(lo,la);
+let g2,shapes;
+function stateAt([lo,la]){if(!(la>18&&la<72&&(lo<-66||lo>170)))return null;g2=g2||document.createElement('canvas').getContext('2d');shapes=shapes||Object.entries(STATES).map(([k,m])=>[k,new Path2D(m.d)]);
+ const only=la>51?'AK':la<24&&lo<-150?'HI':'',[x,y]=project(lo,la);
+ for(const r of [0,1.5,3])for(let i=0;i<(r?8:1);i++){const X=x+r*Math.cos(i*Math.PI/4),Y=y+r*Math.sin(i*Math.PI/4);for(const [k,p] of shapes)if((only?k==only:k!='AK'&&k!='HI')&&g2.isPointInPath(p,X,Y))return k}return null}
+
+// One backup file: an ordinary zip with the photos and the map inside
+const CT=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^n>>>1:n>>>1;return n}),crc=b=>{let c=-1;for(let i=0;i<b.length;i++)c=CT[(c^b[i])&255]^c>>>8;return ~c>>>0};
+async function zip(files){const parts=[],end=[];let at=0,n=0;for await(const [name,buf] of files){const nm=new TextEncoder().encode(name),b=new Uint8Array(buf),c=crc(b),h=new DataView(new ArrayBuffer(46));
+  const f=(o)=>{h.setUint16(o,20,true);h.setUint16(o+2,0x800,true);h.setUint16(o+4,0,true);h.setUint16(o+6,0,true);h.setUint16(o+8,0x5c21,true);h.setUint32(o+10,c,true);h.setUint32(o+14,b.length,true);h.setUint32(o+18,b.length,true);h.setUint16(o+22,nm.length,true)};
+  h.setUint32(0,0x504b0304);f(4);parts.push(h.buffer.slice(0,30),nm,new Blob([b]));
+  h.setUint32(0,0x504b0102);h.setUint16(4,20,true);f(6);h.setUint16(30,0,true);h.setUint32(42,at,true);end.push(h.buffer.slice(0),nm);at+=30+nm.length+b.length;n++}
+ let sz=0;for(const e of end)sz+=e.byteLength;const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x504b0506);e.setUint16(8,n,true);e.setUint16(10,n,true);e.setUint32(12,sz,true);e.setUint32(16,at,true);return new Blob([...parts,...end,e.buffer],{type:'application/zip'})}
+async function unzip(file){const tail=new DataView(await file.slice(Math.max(0,file.size-66000)).arrayBuffer());let i=tail.byteLength-22;while(i>=0&&tail.getUint32(i)!=0x504b0506)i--;if(i<0)throw new Error('zip');
+ const n=tail.getUint16(i+10,true),sz=tail.getUint32(i+12,true),off=tail.getUint32(i+16,true),v=new DataView(await file.slice(off,off+sz).arrayBuffer()),m=new Map;let p=0;
+ for(let j=0;j<n&&p+46<=v.byteLength;j++){if(v.getUint32(p)!=0x504b0102)throw new Error('zip');const L=v.getUint16(p+28,true),nm=new TextDecoder().decode(new Uint8Array(v.buffer,p+46,L)),o=v.getUint32(p+42,true);if(v.getUint16(p+10,true)==0)m.set(nm,[o,v.getUint32(p+24,true)]);p+=46+L+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
+ return async nm=>{const e=m.get(nm);if(!e)return null;const h=new DataView(await file.slice(e[0],e[0]+30).arrayBuffer()),s=e[0]+30+h.getUint16(26,true)+h.getUint16(28,true);return file.slice(s,s+e[1])}}
+const peek=p=>p.src||B.get(p.id)||'';
+return {saveMap,loadMap,put,peek,drop,get,thumb,small,large,facts,stateAt,project,zip,unzip,get broken(){return broken}}
+})();
