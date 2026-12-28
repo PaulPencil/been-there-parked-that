@@ -69,6 +69,8 @@ Plain HTML, CSS and JavaScript. No framework, no server code, nothing to install
 | --- | --- |
 | [`index.html`](site/index.html) | The page and its styles |
 | [`app.js`](site/app.js) | The map, the album, the stickers and the photo adjuster |
+| [`2026.html`](site/2026.html), [`2026.js`](site/2026.js) | My 2026: color in the states you saw in 2026 and save the map as a picture |
+| [`tabs.css`](site/tabs.css) | The two tabs at the top |
 | [`motion.js`](site/motion.js) | Swipes, springs and the turning cover, in one small file with no library |
 | [`road.js`](site/road.js) | The road under the map: scenery, billboards and the car |
 | [`look.js`](site/look.js) | Colors, the glass map, and the picture of the map you save |

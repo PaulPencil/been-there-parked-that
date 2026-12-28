@@ -31,6 +31,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="/fonts/nationalpark.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/font.css" />
+    <link rel="stylesheet" href="/tabs.css" />
     <style>
       :root {
         color-scheme: light dark;
@@ -176,11 +177,14 @@
     </style>
   </head>
   <body>
+    <nav class="maptabs" aria-label="Maps">
+      <a href="/" aria-current="page">My map</a><a href="/2026">My <b>2026</b></a>
+    </nav>
     <style>
       main {
         max-width: 1360px;
         margin: auto;
-        padding: 28px clamp(18px, 3.4vw, 52px) 0;
+        padding: 22px clamp(18px, 3.4vw, 52px) 0;
         display: grid;
         grid-template-columns: minmax(290px, 380px) minmax(0, 1fr);
         grid-template-areas: 'head map' 'side map';
@@ -301,7 +305,7 @@
       }
       #mapbox {
         position: relative;
-        max-width: calc((100dvh - 292px) * 1.6);
+        max-width: calc((100dvh - 338px) * 1.6);
         min-width: min(100%, 560px);
         margin: auto;
       }
@@ -572,7 +576,7 @@
         @media (max-width: 860px) {
           main {
             display: block;
-            padding-top: 16px;
+            padding-top: 12px;
           }
           #head {
             padding-bottom: 2px;

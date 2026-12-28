@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>My 2026 in states: color in the map</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Which states did you see in 2026? Tap to color them in, then save the picture and share it. Free, no account, and your map stays on your device."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="canonical" href="https://been-there-parked-that.paulio.workers.dev/2026" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#5a3819" />
+    <meta name="apple-mobile-web-app-title" content="Parked That" />
+    <meta property="og:title" content="My 2026 in states" />
+    <meta
+      property="og:description"
+      content="Which states did you see in 2026? Tap to color them in, then save the picture and share it."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://been-there-parked-that.paulio.workers.dev/2026" />
+    <meta property="og:image" content="https://been-there-parked-that.paulio.workers.dev/icons/share-2026.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/fonts/nationalpark.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/font.css" />
+    <link rel="stylesheet" href="/tabs.css" />
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #3a2511;
+        --soft: #6d5031;
+        --sign: #5a3819;
+        --paper: #fffdf5;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        accent-color: var(--sign);
+        background: #f1e2bd;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font:
+          500 18px/1.45 'National Park',
+          'Trebuchet MS',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-x: clip;
+      }
+      /* The 1920 road map, washed out so the states stand on top of it */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background:
+          linear-gradient(#faf0d6bd, #faf0d6bd),
+          url(/tex/roadmap.webp) 30% 0 / cover;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        display: grid;
+        gap: 12px;
+        max-width: 640px;
+        margin: auto;
+        padding: 10px 18px 0;
+      }
+      h1 img {
+        display: block;
+        width: min(100%, 420px);
+        height: auto;
+        margin: auto;
+      }
+      #hint {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        column-gap: 14px;
+        margin-top: 4px;
+        text-align: center;
+        font-weight: 700;
+      }
+      #said {
+        white-space: nowrap;
+      }
+      a,
+      .link {
+        color: inherit;
+        font-weight: 700;
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 5px;
+        text-decoration-color: #a98352;
+      }
+      .link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        padding: 0;
+        border: 0;
+        background: none;
+      }
+      :is(a, .link):hover {
+        text-decoration-color: currentColor;
+      }
+      .sign {
+        min-height: 58px;
+        width: 100%;
+        padding: 8px 24px;
+        border: 5px solid var(--sign);
+        border-radius: 11px;
+        outline: 2px solid #fff;
+        outline-offset: -7px;
+        background: var(--sign);
+        box-shadow: 0 4px 8px #3c230a4d;
+        color: #fff;
+        font-size: 22px;
+        font-weight: 700;
+        transition: transform 0.14s cubic-bezier(0.3, 0, 0.2, 1);
+      }
+      .sign:active {
+        transform: scale(0.98);
+      }
+      .sign:hover {
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+      :is(button, a, select):focus-visible {
+        outline: 3px solid var(--sign);
+        outline-offset: 3px;
+      }
+
+      /* The map, and the small states made bigger */
+      #usa,
+      #small {
+        display: block;
+        width: 100%;
+        overflow: visible;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #usa {
+        filter: drop-shadow(0 2px 3px #3c230a59);
+      }
+      .land {
+        fill: var(--paper);
+        cursor: pointer;
+      }
+      .land.far {
+        fill: #d8c39a;
+      }
+      @media (hover: hover) {
+        .land:hover {
+          fill: #f3dfb0;
+        }
+      }
+      .line {
+        fill: none;
+        stroke: var(--sign);
+        stroke-width: 1.7;
+        stroke-linejoin: round;
+        pointer-events: none;
+      }
+      #small .line {
+        stroke-width: 1.1;
+      }
+      .ink {
+        pointer-events: none;
+      }
+      .ink path {
+        fill: none;
+        stroke-linecap: round;
+        stroke-opacity: 0.78;
+      }
+      .ink.fresh path {
+        stroke-dasharray: var(--l);
+        animation: draw 0.42s cubic-bezier(0.4, 0, 0.3, 1);
+      }
+      @keyframes draw {
+        from {
+          stroke-dashoffset: var(--l);
+        }
+      }
+      svg text {
+        fill: #7a5a36;
+        font:
+          700 19px 'National Park',
+          sans-serif;
+        text-anchor: middle;
+        pointer-events: none;
+      }
+      #small text {
+        font-size: 8.4px;
+      }
+      #small .say {
+        fill: var(--sign);
+        font-size: 12.4px;
+        text-anchor: start;
+      }
+      svg text.on {
+        fill: #fff;
+        stroke: var(--ink);
+        stroke-width: 3px;
+        stroke-linejoin: round;
+        paint-order: stroke;
+      }
+      #small text.on {
+        stroke-width: 1.3px;
+      }
+      .tag {
+        cursor: pointer;
+      }
+      .tag path {
+        stroke: #8b6a45;
+        stroke-width: 1.8;
+      }
+      #small .tag path {
+        stroke-width: 0.9;
+      }
+      .pull {
+        fill: none;
+        stroke: #b5402a;
+        stroke-width: 6.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        pointer-events: none;
+      }
+      @media (max-width: 600px) {
+        #usa text {
+          font-size: 27px;
+        }
+        #usa text.on {
+          stroke-width: 5px;
+        }
+        #usa .line {
+          stroke-width: 2.2;
+        }
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr);
+        gap: 12px;
+        margin-top: 4px;
+      }
+      .left {
+        display: grid;
+        gap: 12px;
+      }
+      .card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        padding: 6px 10px;
+        border: 3px solid var(--sign);
+        border-radius: 12px;
+        background: var(--paper);
+        box-shadow: 0 4px 6px #3c230a4d;
+        color: var(--sign);
+        font-weight: 700;
+        line-height: 1.15;
+        white-space: nowrap;
+      }
+      #n {
+        margin: auto;
+        color: #c8412c;
+        font:
+          400 62px/0.86 'Grace',
+          cursive;
+        rotate: -4deg;
+      }
+      #fav {
+        flex: 1;
+        width: calc(100% + 20px);
+        min-height: 48px;
+        margin: 0 -10px -6px;
+        padding: 0 26px 0 10px;
+        border: 0;
+        border-radius: 9px;
+        appearance: none;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M2 2l5 5 5-5' fill='none' stroke='%235a3819' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+          right 9px center / 14px no-repeat;
+        color: #1f5f97;
+        font:
+          400 25px/1.1 'Grace',
+          cursive;
+        text-overflow: ellipsis;
+        cursor: pointer;
+      }
+      #fav:invalid,
+      #fav:disabled {
+        color: var(--soft);
+        opacity: 1;
+        font:
+          500 17px/1.1 'National Park',
+          sans-serif;
+      }
+      #fav:disabled {
+        background: none;
+        padding-right: 6px;
+        cursor: default;
+      }
+      #box {
+        filter: drop-shadow(0 4px 5px #3c230a59);
+      }
+      #box.look {
+        animation: look 0.7s ease-in-out;
+      }
+      @keyframes look {
+        30%,
+        70% {
+          scale: 1.05;
+        }
+        50% {
+          scale: 1;
+        }
+      }
+      .acts {
+        display: grid;
+        gap: 4px;
+        margin-top: 6px;
+        text-align: center;
+      }
+      .acts > .link {
+        justify-self: center;
+      }
+      #how:empty {
+        display: none;
+      }
+      #pick,
+      footer {
+        max-width: 1100px;
+        margin: auto;
+        padding: 26px 18px 0;
+      }
+      #pick h2 {
+        font-size: 28px;
+        font-weight: 800;
+        line-height: 1.1;
+        margin-bottom: 8px;
+      }
+      #list {
+        columns: 5 170px;
+        column-gap: 28px;
+      }
+      #list button {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        width: 100%;
+        min-height: 48px;
+        padding: 0;
+        border: 0;
+        border-bottom: 1px solid #c9ad7c;
+        background: none;
+        text-align: left;
+        break-inside: avoid;
+      }
+      #list button:focus-visible {
+        outline-offset: -3px;
+      }
+      #list button::before {
+        content: '';
+        flex: none;
+        width: 20px;
+        height: 20px;
+        border: 2px solid var(--sign);
+        border-radius: 4px;
+        background: var(--paper);
+      }
+      #list [aria-pressed='true'] {
+        font-weight: 800;
+      }
+      #list [aria-pressed='true']::before {
+        background: var(--c);
+        box-shadow: inset 0 0 0 2px var(--paper);
+      }
+      footer {
+        padding-bottom: 40px;
+        color: var(--soft);
+        font-size: 16px;
+      }
+      dialog {
+        width: min(460px, calc(100vw - 24px));
+        max-height: calc(100dvh - 24px);
+        padding: 16px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--paper);
+        color: var(--ink);
+        text-align: center;
+      }
+      dialog::backdrop {
+        background: #10130ed9;
+      }
+      dialog h2 {
+        font-size: 25px;
+        font-weight: 800;
+        line-height: 1.15;
+      }
+      dialog p {
+        font-size: 16px;
+        line-height: 1.35;
+      }
+      #shot {
+        display: block;
+        height: min(66dvh, 720px);
+        max-width: 100%;
+        object-fit: contain;
+        margin: 10px auto;
+        border-radius: 6px;
+        -webkit-touch-callout: default;
+      }
+      @media (max-width: 600px) {
+        /* One line each, so the map stays put while the words change */
+        #hint {
+          flex-direction: column;
+          align-items: center;
+        }
+        .card {
+          font-size: min(18px, 4.5vw);
+        }
+        #list {
+          columns: 2;
+          column-gap: 18px;
+        }
+        h1 img {
+          width: min(100%, 340px);
+        }
+      }
+      @media (min-width: 601px) {
+        .cards,
+        .left {
+          gap: 20px;
+        }
+        .card {
+          padding: 10px 14px;
+          font-size: 22px;
+        }
+        #n {
+          font-size: 110px;
+        }
+        #fav {
+          width: calc(100% + 28px);
+          margin: 0 -14px -10px;
+          padding-left: 14px;
+          font-size: 40px;
+        }
+        #fav:invalid,
+        #fav:disabled {
+          font-size: 20px;
+        }
+      }
+      @media (min-width: 861px) {
+        main {
+          max-width: 1360px;
+          padding: 24px clamp(18px, 3.4vw, 52px) 0;
+          grid-template: 'head sheet' auto 'acts sheet' 1fr / minmax(290px, 380px) minmax(0, 1fr);
+          column-gap: clamp(28px, 4vw, 64px);
+        }
+        header {
+          grid-area: head;
+        }
+        #sheet {
+          grid-area: sheet;
+          width: 100%;
+          max-width: calc((100dvh - 100px) * 0.98);
+          min-width: min(100%, 520px);
+          margin: auto;
+        }
+        .acts {
+          grid-area: acts;
+          align-content: start;
+        }
+        #hint {
+          display: block;
+          margin-top: 18px;
+          font-size: 21px;
+          line-height: 1.35;
+        }
+        #hint a {
+          display: inline-block;
+          padding: 8px 0;
+          font-size: 18px;
+        }
+        .cards {
+          padding: 0 6% 0 4%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      .calm :is(*, *::before) {
+        animation: none !important;
+        transition: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="maptabs" aria-label="Maps">
+      <a href="/">My map</a><a href="/2026" aria-current="page">My <b>2026</b></a>
+    </nav>
+    <main>
+      <header>
+        <h1><img src="/tex/my-2026.svg" width="1000" height="416" alt="My 2026 in states" /></h1>
+        <div id="hint">
+          <span id="said" role="status">Tap the states you saw in 2026.</span> <a href="#pick">Use a list</a>
+        </div>
+      </header>
+      <div id="sheet">
+        <noscript>This map needs JavaScript to color your states.</noscript>
+        <!-- The list further down does the same job for keyboards and screen readers -->
+        <svg id="usa" viewBox="0 13 960 594" aria-hidden="true"></svg>
+        <div class="cards">
+          <div class="left">
+            <div class="card">States I saw<span id="n">0</span></div>
+            <label class="card">My favorite<select id="fav" required disabled></select></label>
+          </div>
+          <div id="box"><svg id="small" viewBox="772 150 166 140" aria-hidden="true"></svg></div>
+        </div>
+      </div>
+      <div class="acts">
+        <button class="sign" id="save">Save the picture</button>
+        <p id="how" role="status"></p>
+        <button class="link" id="keep" hidden>Download it instead</button>
+        <a class="link" href="/">Fill your states with photos</a>
+      </div>
+    </main>
+    <section id="pick">
+      <h2>Pick from a list</h2>
+      <div id="list" role="group" aria-label="States you saw in 2026"></div>
+      <button class="link" id="over" hidden>Start over</button>
+    </section>
+    <footer>
+      <p>
+        Your map stays on this device. Nothing is sent. Road map: Rand McNally, 1920. State shapes: U.S.
+        Census Bureau. Alaska is drawn smaller than it really is.
+      </p>
+      <a class="link" href="/privacy">Privacy</a>
+    </footer>
+    <dialog id="hold" aria-labelledby="holdTitle">
+      <h2 id="holdTitle">Press and hold to save</h2>
+      <img id="shot" alt="" />
+      <p id="holdWhy"></p>
+      <button class="link" id="holdOk">Close</button>
+    </dialog>
+
+    <script src="/map.js"></script>
+    <script src="/2026.js"></script>
+  </body>
+</html>

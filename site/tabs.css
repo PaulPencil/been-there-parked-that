@@ -1,0 +1,63 @@
+/* The two tabs at the top of every map page. The open one is cut out of the wood, so the page shows through it */
+.maptabs {
+  --wood: light-dark(#5a3819, #7a4d25);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  overflow: hidden;
+  padding: 8px max(clamp(18px, 3.4vw, 52px), (100vw - 1360px) / 2 + 52px) 0;
+}
+.maptabs a {
+  flex: 0 1 210px;
+  text-align: center;
+  white-space: nowrap;
+  font:
+    700 20px/40px 'National Park',
+    'Trebuchet MS',
+    sans-serif;
+  text-decoration: none;
+}
+.maptabs a:not([aria-current]) {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 7px;
+  border: 2px solid #fff;
+  border-radius: 9px;
+  color: #fff;
+}
+.maptabs a:not([aria-current]) b {
+  color: #ffd23f;
+}
+.maptabs a:not([aria-current]):hover {
+  background: #fff;
+  color: #3a2511;
+}
+.maptabs a:hover b {
+  color: inherit !important;
+}
+.maptabs [aria-current] {
+  padding: 3px 0 8px;
+  border-radius: 13px 13px 0 0;
+  box-shadow: 0 0 0 100vmax var(--wood);
+  color: inherit;
+}
+.maptabs b {
+  font-weight: 800;
+}
+.maptabs a:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+}
+.maptabs [aria-current]:focus-visible {
+  outline-color: var(--wood);
+  outline-offset: -7px;
+}
+@media (max-width: 860px) {
+  .maptabs {
+    padding-inline: 12px;
+  }
+  .maptabs a {
+    flex: 1;
+  }
+}
