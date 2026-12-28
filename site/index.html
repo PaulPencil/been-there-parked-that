@@ -128,6 +128,12 @@
           0 0 0 3px var(--bg),
           0 0 0 6px var(--mark);
       }
+      :is(.sign, .step, .round, .seg button, .sw button, .picks button, #kit button) {
+        transition: transform 0.14s cubic-bezier(0.3, 0, 0.2, 1);
+      }
+      :is(.sign, .step, .round, .seg button, .sw button, .picks button, #kit button):active {
+        transform: scale(0.965);
+      }
       .sign:hover {
         background: var(--ink);
         border-color: var(--ink);
@@ -162,6 +168,10 @@
           animation: none !important;
           transition: none !important;
         }
+      }
+      .calm :is(*, *::before, *::after) {
+        animation: none !important;
+        transition: none !important;
       }
     </style>
   </head>
@@ -263,41 +273,67 @@
         stroke: var(--ink);
         stroke-width: 3;
       }
-      .new {
-        animation: arrive 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      .new .pic,
+      .arrive #map .pic {
+        animation: drop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+        transform-box: fill-box;
+        transform-origin: 50% 60%;
       }
-      @keyframes arrive {
+      .arrive #map .pic {
+        animation-delay: calc(250ms + var(--n) * 42ms);
+      }
+      @keyframes drop {
         from {
           opacity: 0;
-          filter: blur(8px);
+          transform: translateY(-16px) scale(1.18) rotate(-3deg);
         }
       }
-      #road {
+      .arrive #car {
+        animation: pullup 1.5s cubic-bezier(0.2, 0.7, 0.25, 1) 0.3s backwards;
+      }
+      @keyframes pullup {
+        from {
+          transform: translateX(-70vw);
+        }
+      }
+      .arrive #car .body {
+        animation: bob 0.3s ease-in-out 6 alternate;
+      }
+      #mapbox {
         position: relative;
-        height: 58px;
-        margin: 2px 0 0;
-        border-bottom: 3px solid var(--land2);
+        max-width: calc((100dvh - 292px) * 1.6);
+        min-width: min(100%, 560px);
+        margin: auto;
       }
-      #road i {
+      @media (max-width: 860px) {
+        #mapbox {
+          max-width: none;
+          min-width: 0;
+        }
+      }
+      #hop {
         position: absolute;
-        left: 0;
-        bottom: -3px;
-        height: 3px;
-        background: var(--mflat, var(--mark));
-        transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        width: 30px;
+        margin: -29px 0 0 -15px;
+        color: var(--ink);
+        pointer-events: none;
+        filter: drop-shadow(0 2px 2px #0006);
       }
-      #pin {
-        position: absolute;
-        bottom: 3px;
-        width: 34px;
-        color: var(--mflat, var(--mark));
-        transform: translateX(-50%);
-        transition: left 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-      #pin svg {
+      #hop svg {
         display: block;
-        width: 34px;
         fill: currentColor;
+        stroke: var(--bg);
+        stroke-width: 1.4;
+      }
+      #map .cur .pic {
+        animation: pop 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+        transform-box: fill-box;
+        transform-origin: 50% 50%;
+      }
+      @keyframes pop {
+        40% {
+          transform: scale(1.09);
+        }
       }
       /* Glass: soft light behind, clear pieces in front */
       #pane {
@@ -343,6 +379,15 @@
         width: 100%;
         border-radius: 3px;
       }
+      #side figure img {
+        aspect-ratio: 2/1;
+        object-fit: cover;
+      }
+      @media (max-width: 860px) {
+        #side figure {
+          display: none;
+        }
+      }
       #side figcaption {
         color: var(--soft);
         font-size: 16px;
@@ -368,22 +413,21 @@
       </header>
       <section id="atlas" aria-label="Map">
         <div id="pane">
-          <svg
-            id="map"
-            viewBox="0 0 975 610"
-            role="group"
-            aria-label="Map of the United States. Choose a state."
-          ></svg>
-        </div>
-        <div id="road">
-          <i></i
-          ><span id="pin" aria-hidden="true"
-            ><svg viewBox="0 0 24 24">
-              <path
-                fill-rule="evenodd"
-                d="M12 1.6C7.5 1.6 4 5.1 4 9.5c0 5.6 6.6 11.7 7.4 12.5a.9.9 0 0 0 1.2 0C13.4 21.2 20 15.1 20 9.5 20 5.1 16.5 1.6 12 1.6Zm0 11a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z"
-              /></svg
-          ></span>
+          <div id="mapbox">
+            <svg
+              id="map"
+              viewBox="0 0 975 610"
+              role="group"
+              aria-label="Map of the United States. Choose a state."
+            ></svg
+            ><span id="hop" aria-hidden="true" hidden
+              ><svg viewBox="0 0 24 24">
+                <path
+                  fill-rule="evenodd"
+                  d="M12 1.6C7.5 1.6 4 5.1 4 9.5c0 5.6 6.6 11.7 7.4 12.5a.9.9 0 0 0 1.2 0C13.4 21.2 20 15.1 20 9.5 20 5.1 16.5 1.6 12 1.6Zm0 11a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z"
+                /></svg
+            ></span>
+          </div>
         </div>
       </section>
 
@@ -395,6 +439,68 @@
         }
         #card h2 {
           font-size: 34px;
+        }
+        .along {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          text-align: center;
+          gap: 10px;
+        }
+        .along .when {
+          line-height: 1.2;
+        }
+        #media {
+          display: grid;
+          gap: 16px;
+        }
+        #media:empty {
+          display: none;
+        }
+        .along .round {
+          color: var(--ink);
+        }
+        .proud {
+          position: relative;
+        }
+        #won {
+          position: absolute;
+          right: 4px;
+          bottom: 0;
+          width: 78px;
+          rotate: 7deg;
+          filter: drop-shadow(0 2px 4px #0006);
+        }
+        #won .stamp {
+          border-radius: 1px;
+        }
+        .prize {
+          position: absolute;
+          left: calc(50% + 78px);
+          bottom: calc(100% - 78px);
+          width: 54px;
+          rotate: 9deg;
+          z-index: 2;
+          filter: drop-shadow(0 2px 3px #0007);
+        }
+        .thump {
+          animation: thump 0.5s cubic-bezier(0.3, 0, 0.2, 1) 0.35s backwards;
+        }
+        @keyframes thump {
+          0% {
+            opacity: 0;
+            transform: scale(2.6) rotate(-16deg);
+          }
+          45% {
+            opacity: 1;
+            transform: scale(0.93);
+          }
+          62% {
+            transform: scale(1.05);
+          }
+          100% {
+            transform: none;
+          }
         }
         #card .when {
           color: var(--soft);
@@ -466,13 +572,16 @@
         @media (max-width: 860px) {
           main {
             display: block;
-            padding-top: 20px;
+            padding-top: 16px;
           }
           #head {
-            padding-bottom: 10px;
+            padding-bottom: 2px;
           }
           #head h1 {
             font-size: 52px;
+          }
+          #head.site h1 {
+            font-size: 42px;
           }
           #pane {
             margin-inline: -10px;
@@ -483,16 +592,57 @@
           #side {
             margin-top: 26px;
           }
-          #side.sheet {
+          .sheet {
             position: fixed;
             inset: auto 0 0;
             z-index: 9;
             margin: 0;
-            padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+            padding: 0 18px calc(22px + env(safe-area-inset-bottom, 0px));
             max-height: 86dvh;
             overflow: auto;
+            overscroll-behavior: contain;
             background: var(--bg);
-            border-top: 3px solid var(--sign);
+            border-radius: 20px 20px 0 0;
+            box-shadow:
+              0 0 0 1px var(--rule),
+              0 -14px 40px #0004,
+              0 120px 0 var(--bg);
+          }
+          #side.sheet {
+            margin: 0;
+            animation: up 0.42s cubic-bezier(0.2, 0.9, 0.25, 1);
+          }
+          @keyframes up {
+            from {
+              transform: translateY(105%);
+            }
+          }
+          .grab {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            height: 30px;
+            margin: 0 -18px;
+            background: var(--bg);
+            touch-action: none;
+            cursor: grab;
+          }
+          .grab::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 11px;
+            width: 46px;
+            height: 5px;
+            margin-left: -23px;
+            border-radius: 3px;
+            background: var(--land2);
+          }
+          .sheet {
+            touch-action: pan-y;
+          }
+          .fits {
+            touch-action: none;
           }
           .sheet #photo {
             max-height: 34dvh;
@@ -507,14 +657,429 @@
     </main>
 
     <style>
+      /* The road. The strip itself is an ordinary sideways scroller, so swiping, wheels, keys and screen readers all just work */
+      #drive {
+        --h: 244px;
+        --w: 380px;
+        --hill: light-dark(#dfe3d6, #262c22);
+        position: relative;
+        height: calc(var(--h) + 34px);
+        margin-top: 0;
+        overflow: hidden;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #lane {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        padding: 0 calc(50% - var(--w) / 2);
+        list-style: none;
+        display: flex;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+      #lane::-webkit-scrollbar {
+        display: none;
+      }
+      #lane.held {
+        scroll-snap-type: none;
+        cursor: grabbing;
+      }
+      #lane:focus-visible {
+        outline-offset: -4px;
+      }
+      .stop {
+        position: relative;
+        flex: 0 0 var(--w);
+        height: 100%;
+        scroll-snap-align: center;
+        scroll-snap-stop: normal;
+      }
+      .scene {
+        position: absolute;
+        left: 0;
+        bottom: 34px;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        pointer-events: none;
+      }
+      #far {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        top: 0;
+        display: flex;
+        pointer-events: none;
+        will-change: transform;
+      }
+      #far > div {
+        position: relative;
+        flex: 0 0 calc(var(--w) * 0.5);
+      }
+      #far .scene {
+        width: 200%;
+        left: -50%;
+      }
+      #drive::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 34px;
+        background: #55544f;
+        z-index: -1;
+      }
+      .stop::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 15px;
+        height: 4px;
+        background: repeating-linear-gradient(90deg, #f0c84f 0 34px, #0000 34px calc(var(--w) / 6));
+      }
+      #drive {
+        isolation: isolate;
+      }
+      #far {
+        z-index: -1;
+      }
+      .board {
+        position: absolute;
+        left: 50%;
+        bottom: 104px;
+        width: 212px;
+        translate: -50% 0;
+        padding: 7px 7px 0;
+        border: 0;
+        border-radius: 9px;
+        background: var(--sign);
+        color: #fff;
+        text-align: left;
+        font-weight: 800;
+        line-height: 1.1;
+        box-shadow:
+          inset 0 0 0 2px #fff,
+          0 0 0 3px var(--sign);
+        transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+        transform: scale(0.86);
+        transform-origin: 50% calc(100% + 70px);
+      }
+      .stop.here .board {
+        transform: none;
+      }
+      .board::before,
+      .board::after {
+        content: '';
+        position: absolute;
+        top: 100%;
+        width: 9px;
+        height: 72px;
+        background: light-dark(#8a6a49, #5f4932);
+        z-index: -1;
+      }
+      .board::before {
+        left: 22%;
+      }
+      .board::after {
+        right: 22%;
+      }
+      .board img,
+      .board .blank {
+        display: block;
+        width: 100%;
+        height: 98px;
+        object-fit: cover;
+        border-radius: 5px;
+        background: var(--land);
+      }
+      .board .blank {
+        display: grid;
+        place-items: center;
+        background: var(--mflat, #7a5330);
+        color: var(--mon, #fff);
+        font-size: 34px;
+      }
+      .board span {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        min-height: 36px;
+        padding: 8px 5px 7px;
+        font-size: 19px;
+        white-space: nowrap;
+      }
+      .board i {
+        font:
+          600 15px/1 'National Park',
+          sans-serif;
+        opacity: 0.86;
+      }
+      .board.ask {
+        text-align: center;
+        padding: 18px 14px;
+        font-size: 22px;
+      }
+      #car {
+        position: absolute;
+        left: 50%;
+        bottom: 12px;
+        width: 104px;
+        margin-left: -118px;
+        pointer-events: none;
+        z-index: 3;
+      }
+      #car svg {
+        display: block;
+        overflow: visible;
+      }
+      #car .paint {
+        fill: #9c3a22;
+      }
+      #car .beam {
+        fill: #ffe9a8;
+        opacity: 0;
+      }
+      .moving #car .body {
+        animation: bob 0.32s ease-in-out infinite alternate;
+      }
+      @keyframes bob {
+        to {
+          transform: translateY(-0.7px);
+        }
+      }
+      #car .puffs circle {
+        fill: var(--soft);
+        opacity: 0;
+      }
+      .moving #car .puffs circle {
+        animation: puff 0.8s ease-out infinite;
+      }
+      .moving #car .puffs circle + circle {
+        animation-delay: 0.4s;
+      }
+      @keyframes puff {
+        from {
+          opacity: 0.5;
+          transform: none;
+        }
+        to {
+          opacity: 0;
+          transform: translate(-7px, -4px);
+        }
+      }
+      #car .turn {
+        transition: transform 0.28s cubic-bezier(0.3, 0, 0.2, 1);
+      }
+      #drive.back #car .turn {
+        transform: scaleX(-1);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) #car .beam {
+          opacity: 0.32;
+        }
+      }
+      :root[data-theme='dark'] #car .beam {
+        opacity: 0.32;
+      }
+      #drive .go {
+        position: absolute;
+        bottom: 42px;
+        width: 52px;
+        height: 52px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        background: var(--bg);
+        z-index: 4;
+      }
+      #drive .go:first-of-type {
+        left: clamp(14px, 3.4vw, 52px);
+      }
+      #drive .go:last-of-type {
+        right: clamp(14px, 3.4vw, 52px);
+      }
+      #drive .go:disabled {
+        visibility: hidden;
+      }
+      #drive .go:active {
+        transform: scale(0.92);
+      }
+      .p1 {
+        fill: light-dark(#3f6b4a, #2f5239);
+      }
+      .p2 {
+        fill: light-dark(#55825a, #3c6044);
+      }
+      .p3 {
+        fill: light-dark(#6f9a6c, #4a7350);
+      }
+      .ca {
+        fill: none;
+        stroke: light-dark(#5d8a55, #47703f);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .sn {
+        fill: light-dark(#fff, #c9d3da);
+      }
+      .tk {
+        fill: light-dark(#7d5c3e, #5a422c);
+      }
+      .pt {
+        fill: none;
+        stroke: light-dark(#8f6c49, #69502f);
+        stroke-linecap: round;
+      }
+      .pl {
+        fill: none;
+        stroke: light-dark(#4d8554, #3b6b43);
+        stroke-linecap: round;
+      }
+      .ba {
+        fill: light-dark(#b1392c, #8b2f25);
+      }
+      .wh {
+        fill: light-dark(#efe8d8, #c8c0ae);
+      }
+      .dk {
+        fill: #3a3a36;
+      }
+      .si {
+        fill: light-dark(#a9adb0, #6d7275);
+      }
+      .wt {
+        fill: none;
+        stroke: light-dark(#d9ab45, #a67f2c);
+        stroke-width: 3.5;
+        stroke-linecap: round;
+      }
+      .se {
+        fill: none;
+        stroke: light-dark(#4d8fae, #3a7089);
+        stroke-width: 3.4;
+        stroke-linecap: round;
+      }
+      .cl {
+        fill: light-dark(#e4e8ea, #2a3136);
+      }
+      .lamp {
+        fill: #ffd45c;
+      }
+      .f1 {
+        fill: light-dark(#e6bd9f, #5b3b2a);
+      }
+      .f2 {
+        fill: light-dark(#edccb2, #4a3226);
+      }
+      .f3 {
+        fill: light-dark(#c3cbd2, #39434b);
+      }
+      .f4 {
+        fill: light-dark(#d3d9de, #2f383f);
+      }
+      .f5 {
+        fill: light-dark(#d3dfcd, #28352a);
+      }
+      .f6 {
+        fill: light-dark(#e1e9db, #222c23);
+      }
+      @media (max-width: 860px) {
+        #drive {
+          --h: 210px;
+          --w: 268px;
+        }
+        .board {
+          width: 178px;
+          bottom: 92px;
+        }
+        .board img,
+        .board .blank {
+          height: 84px;
+        }
+        .board span {
+          font-size: 17px;
+          padding: 7px 4px 6px;
+          min-height: 32px;
+        }
+        .board i {
+          font-size: 14px;
+        }
+        .board::before,
+        .board::after {
+          height: 60px;
+        }
+        #car {
+          width: 88px;
+          margin-left: -104px;
+        }
+        #drive .go {
+          bottom: 38px;
+          width: 48px;
+          height: 48px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #lane {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+    <section id="drive" aria-label="Your trip, stop by stop">
+      <div id="far" aria-hidden="true"></div>
+      <ol id="lane" tabindex="0" aria-label="Swipe to drive from stop to stop"></ol>
+      <div id="car" aria-hidden="true"><div class="turn"></div></div>
+      <button class="go" aria-label="Drive back a stop"></button
+      ><button class="go" aria-label="Drive to the next stop"></button>
+    </section>
+
+    <style>
       #album {
+        perspective: 1500px;
+        perspective-origin: 50% 40%;
         max-width: 1360px;
         margin: auto;
         padding: 64px clamp(18px, 3.4vw, 52px) 20px;
       }
       #album h2,
       #states h2 {
-        font-size: clamp(34px, 4vw, 48px);
+        font-size: clamp(28px, 4vw, 50px);
+      }
+      #states h2 {
+        flex-wrap: wrap;
+      }
+      .cut.wait b {
+        opacity: 0;
+      }
+      .cut.paste b {
+        animation: paste 0.34s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--n) * 48ms) backwards;
+      }
+      @keyframes paste {
+        0% {
+          opacity: 0;
+          scale: 1.7;
+        }
+        60% {
+          opacity: 1;
+          scale: 0.94;
+        }
+        100% {
+          scale: 1;
+        }
+      }
+      [data-cut].cut {
+        flex-flow: row wrap;
+        gap: 0.18em 0.42em;
       }
       #states h2 {
         margin-bottom: 22px;
@@ -531,11 +1096,12 @@
         --pen: #f3eee0;
         position: relative;
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template: 100%/1fr 1fr;
+        aspect-ratio: 8/5;
         width: min(calc(100% - 30px), 122vh);
         margin: 14px auto 0;
         perspective: 2600px;
-        touch-action: pan-y;
+        touch-action: pan-y pinch-zoom;
         user-select: none;
         -webkit-user-select: none;
         transition: translate 0.8s cubic-bezier(0.45, 0.05, 0.25, 1);
@@ -557,32 +1123,54 @@
         --paper: #e9e3d3;
         --pen: #33291c;
       }
-      #book::before {
+      /* The boards behind the pages: the back one is always there, the front one once the album lies open */
+      #album #book::before,
+      #album #book::after {
         content: '';
         position: absolute;
-        inset: -9px -12px -10px;
-        border-radius: 7px;
-        background: linear-gradient(
-          90deg,
-          var(--e1, #5d2520),
-          var(--e2, #77322b) 2%,
-          var(--e3, #6a2b25) 48%,
-          var(--e4, #3c1512) 50%,
-          var(--e3, #6a2b25) 52%,
-          var(--e2, #77322b) 98%,
-          var(--e1, #5d2520)
-        );
+        top: -9px;
+        bottom: -10px;
         box-shadow:
           0 2px 3px #0006,
           0 22px 34px -14px #0008;
-        transition: opacity 0.25s 0.5s;
+      }
+      #album #book::before {
+        left: 50%;
+        right: -12px;
+        border-radius: 0 7px 7px 0;
+        background: linear-gradient(
+          90deg,
+          var(--e4, #3c1512),
+          var(--e3, #6a2b25) 4%,
+          var(--e2, #77322b) 96%,
+          var(--e1, #5d2520)
+        );
+      }
+      #album #book::after {
+        right: 50%;
+        left: -12px;
+        z-index: -1;
+        border-radius: 7px 0 0 7px;
+        background: linear-gradient(
+          270deg,
+          var(--e4, #3c1512),
+          var(--e3, #6a2b25) 4%,
+          var(--e2, #77322b) 96%,
+          var(--e1, #5d2520)
+        );
+      }
+      #book {
+        isolation: isolate;
+      }
+      #album #book.shut::after,
+      #album #book.hard::after {
+        display: none;
+      }
+      #book.turning {
+        transition: none;
       }
       #book.shut {
         translate: -25%;
-      }
-      #book.shut::before {
-        opacity: 0;
-        transition: none;
       }
       .page {
         position: relative;
@@ -712,18 +1300,163 @@
         bottom: 0;
         left: 50%;
         width: 50%;
+        z-index: 6;
+        pointer-events: none;
         transform-style: preserve-3d;
-        transform-origin: 0 50%;
-        z-index: 4;
       }
-      #leaf .page {
-        position: absolute;
-        inset: 0;
+      /* A page and its two shadows. Waiting pages lie under the open ones; .faint is for those with nothing on top to hide them, drawn but not seen */
+      .spot {
+        position: relative;
+        grid-area: 1/2;
+        z-index: 1;
+        min-width: 0;
+        min-height: 0;
+        transform-origin: 0 50%;
+        will-change: transform;
         backface-visibility: hidden;
         -webkit-backface-visibility: hidden;
       }
-      #leaf .page.l {
-        transform: rotateY(180deg);
+      .spot.l {
+        grid-area: 1/1;
+        transform-origin: 100% 50%;
+      }
+      .spot.on {
+        z-index: 3;
+      }
+      .spot.lie {
+        z-index: 4;
+      }
+      .spot.fly {
+        z-index: 5;
+      }
+      .spot.faint {
+        opacity: 0.002;
+        z-index: 0;
+      }
+      .spot:not(.on) {
+        pointer-events: none;
+      }
+      .spot > .page {
+        height: 100%;
+        aspect-ratio: auto;
+      }
+      .spot.cover {
+        margin: -9px -12px -10px 0;
+      }
+      .bend {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        will-change: opacity;
+        border-radius: 0 4px 4px 0;
+        background: linear-gradient(
+          90deg,
+          #0d0a0673,
+          #0d0a0626 22%,
+          #0d0a0600 46%,
+          #fff3 68%,
+          #ffffff0d 84%,
+          #0d0a0640
+        );
+      }
+      .spot.l > .bend {
+        transform: scaleX(-1);
+      }
+      /* The cover as a stiff board */
+      .board3 {
+        --thick: 15px;
+        position: absolute;
+        left: 0;
+        top: -9px;
+        right: -12px;
+        bottom: -10px;
+        transform-style: preserve-3d;
+        transform-origin: 0 50%;
+        will-change: transform;
+      }
+      .board3 > * {
+        position: absolute;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      .bf {
+        inset: 0;
+      }
+      .bf > .page.cover,
+      .bi > .page {
+        position: absolute;
+        inset: 0;
+        aspect-ratio: auto;
+        box-shadow: none;
+        transform: translateZ(0);
+      }
+      .bf > .page.cover {
+        border-radius: 3px 7px 7px 3px;
+      }
+      .bi {
+        inset: 0;
+        transform: translateZ(calc(var(--thick) * -1)) rotateY(180deg);
+        border-radius: 7px 3px 3px 7px;
+        background: linear-gradient(270deg, var(--e3, #6a2b25), var(--e2, #77322b));
+      }
+      .bi > .page {
+        inset: 9px 0 10px 12px;
+        border-radius: 4px 0 0 4px;
+      }
+      .board3 > div > b {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: #0d0a06;
+        opacity: 0;
+        z-index: 20;
+        will-change: opacity;
+      }
+      .board3 > i {
+        backface-visibility: visible;
+        -webkit-backface-visibility: visible;
+      }
+      .fore {
+        top: 4px;
+        bottom: 4px;
+        right: 0;
+        width: var(--thick);
+        transform-origin: 100% 50%;
+        transform: rotateY(-90deg);
+        background: linear-gradient(
+          90deg,
+          var(--e1, #5d2520),
+          color-mix(in srgb, var(--e2, #77322b) 82%, #fff) 30%,
+          var(--e2, #77322b) 70%,
+          var(--e1, #5d2520)
+        );
+      }
+      .head,
+      .foot3 {
+        left: 0;
+        right: 4px;
+        height: var(--thick);
+        background: linear-gradient(var(--e1, #5d2520), var(--e2, #77322b) 40%, var(--e1, #5d2520));
+      }
+      .head {
+        top: 0;
+        transform-origin: 50% 0;
+        transform: rotateX(-90deg);
+      }
+      .foot3 {
+        bottom: 0;
+        transform-origin: 50% 100%;
+        transform: rotateX(90deg);
+      }
+      .cast {
+        position: absolute;
+        inset: 0;
+        border-radius: 0 4px 4px 0;
+        pointer-events: none;
+        background: #000;
+        opacity: 0;
+        will-change: opacity;
       }
       .page h3,
       .page p {
@@ -987,6 +1720,16 @@
         bottom: -0.4cqw;
         width: 19cqw;
         transform: translate(40%, 20%) rotate(-41deg);
+      }
+      .tp.a.off {
+        left: auto;
+        right: 0;
+        transform: translate(40%, -20%) rotate(41deg);
+      }
+      .tp.b.off {
+        right: auto;
+        left: 0;
+        transform: translate(-40%, 20%) rotate(41deg);
       }
       .cardbox {
         transform: rotate(var(--r));
@@ -1362,15 +2105,93 @@
         width: 100%;
       }
       #big {
-        width: auto;
-        max-width: calc(100vw - 24px);
+        width: min(1080px, calc(100vw - 24px));
+        overflow: hidden;
+        --dim: 1;
       }
-      #bigPic {
-        display: block;
+      #big::backdrop {
+        opacity: var(--dim);
+      }
+      #bigWhere {
+        font-size: 21px;
+        margin-bottom: 12px;
+      }
+      #bigWhere span {
+        color: var(--soft);
+      }
+      #reelBox {
+        position: relative;
+      }
+      #reel {
+        position: relative;
+        height: min(66dvh, 720px);
+        overflow: hidden;
+        touch-action: none;
+        cursor: grab;
+      }
+      #reel:active {
+        cursor: grabbing;
+      }
+      .slide {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        will-change: transform;
+      }
+      .slide img {
         max-width: 100%;
-        max-height: 72dvh;
-        margin: auto;
+        max-height: min(66dvh, 720px);
         border-radius: 3px;
+        -webkit-user-drag: none;
+      }
+      .round {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: 2px solid var(--soft);
+        border-radius: 50%;
+        background: var(--bg);
+      }
+      .round:hover {
+        border-color: var(--ink);
+      }
+      .round:disabled {
+        opacity: 0.3;
+        cursor: default;
+        border-color: var(--soft);
+      }
+      #reelBox .round {
+        position: absolute;
+        top: 50%;
+        margin-top: -24px;
+      }
+      #bigPrev {
+        left: 0;
+      }
+      #bigNext {
+        right: 0;
+      }
+      #reelBox .round:disabled {
+        visibility: hidden;
+      }
+      @media (max-width: 860px) {
+        #big {
+          padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+        }
+        #reel {
+          height: min(56dvh, 96vw);
+        }
+        .slide img {
+          max-height: min(56dvh, 96vw);
+        }
+        #reelBox .round {
+          top: auto;
+          bottom: 6px;
+          box-shadow: 0 1px 5px #0003;
+        }
       }
       #states {
         max-width: 1360px;
@@ -1412,6 +2233,42 @@
         background: var(--mark);
         border-color: var(--mark);
       }
+      #camp {
+        max-width: 1360px;
+        margin: 40px auto 0;
+        padding: 0 clamp(18px, 3.4vw, 52px);
+      }
+      #camp {
+        position: relative;
+      }
+      #fire {
+        position: absolute;
+        right: calc(clamp(18px, 3.4vw, 52px) + 18px);
+        bottom: 4px;
+        color: #f7edcb;
+        text-decoration-color: #f7edcb66;
+        font-size: 16px;
+      }
+      #night {
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+        aspect-ratio: 1012/270;
+        background: #101a35;
+      }
+      #night img {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        will-change: transform;
+      }
+      @media (max-width: 700px) {
+        #night {
+          aspect-ratio: 580/300;
+        }
+      }
       footer {
         max-width: 1360px;
         margin: auto;
@@ -1441,7 +2298,8 @@
       }
       @media (max-width: 860px) {
         #book {
-          display: block;
+          grid-template: 100%/1fr;
+          aspect-ratio: 4/5;
           width: auto;
           max-width: 600px;
           margin: 10px auto 0;
@@ -1449,15 +2307,30 @@
         #book.shut {
           translate: 0;
         }
-        #book::before {
-          inset: -6px -7px -7px;
-          background: linear-gradient(
-            90deg,
-            var(--e1, #5d2520),
-            var(--e2, #77322b) 5%,
-            var(--e3, #6a2b25) 94%,
-            var(--e1, #5d2520)
-          );
+        #album #book::before {
+          left: -7px;
+          right: -7px;
+          top: -6px;
+          bottom: -7px;
+          border-radius: 7px;
+        }
+        #album #book::after {
+          display: none;
+        }
+        .board3 {
+          --thick: 12px;
+          top: -6px;
+          right: -7px;
+          bottom: -7px;
+        }
+        .bi > .page {
+          inset: 6px 0 7px 7px;
+        }
+        .spot {
+          grid-area: 1/1;
+        }
+        .spot.cover {
+          margin: -6px -7px -7px 0;
         }
         #book .page,
         #book .page.l {
@@ -1489,7 +2362,7 @@
     </style>
     <section id="album">
       <div class="top">
-        <h2>The album</h2>
+        <h2 data-cut>The album</h2>
         <button class="link" id="deco" aria-pressed="false">Decorate</button>
       </div>
       <div id="book" tabindex="0" role="group" aria-label="Photo album. Use the arrow keys to turn pages.">
@@ -1499,7 +2372,10 @@
         <button class="step" id="prev"></button><span id="at" aria-live="polite"></span
         ><button class="step" id="next"></button>
       </div>
-      <div id="takeRow" hidden><button class="step" id="take">Save or share the album</button></div>
+      <div id="takeRow" hidden>
+        <button class="step" id="riff">Flip through</button
+        ><button class="step" id="take">Save or share</button>
+      </div>
       <div id="safe" hidden>
         <p id="safeText"></p>
         <button class="link" data-backup>Save a backup</button>
@@ -1514,10 +2390,234 @@
         </div>
       </div>
     </section>
+    <style>
+      /* Two rows of keepsakes. Swipe either one; scrolling the page also slides them past each other */
+      #keeps {
+        padding: 56px 0 8px;
+        overflow: hidden;
+      }
+      #keeps h2 {
+        max-width: 1360px;
+        margin: auto;
+        padding: 0 clamp(18px, 3.4vw, 52px);
+        font-size: clamp(28px, 4vw, 50px);
+      }
+      .rail {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+      .rail::-webkit-scrollbar {
+        display: none;
+      }
+      .rail.held {
+        cursor: grabbing;
+      }
+      .belt {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        width: max-content;
+        min-width: 100%;
+        padding: 26px max(24px, 10vw) 20px;
+        will-change: transform;
+      }
+      #stampRail .belt {
+        gap: 18px;
+        padding-block: 14px 26px;
+      }
+      .rail.few .belt {
+        justify-content: center;
+      }
+      .belt .it {
+        flex: none;
+        rotate: var(--r);
+        transition:
+          transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+          rotate 0.5s;
+      }
+      .belt button {
+        padding: 0;
+        border: 0;
+        background: none;
+        border-radius: 3px;
+      }
+      .belt .it:hover {
+        transform: translateY(-8px);
+      }
+      .belt button.it:active {
+        transform: scale(0.96);
+      }
+      .pc {
+        position: relative;
+        perspective: 1100px;
+      }
+      .pc.over {
+        rotate: 0deg;
+        z-index: 2;
+      }
+      .flip {
+        display: block;
+      }
+      .faces {
+        position: relative;
+        display: block;
+        transform-style: preserve-3d;
+        transition: transform 0.7s cubic-bezier(0.3, 0.1, 0.2, 1);
+      }
+      .over .faces {
+        transform: rotateY(180deg);
+      }
+      .front,
+      .rear {
+        display: block;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      .rear {
+        position: absolute;
+        inset: 0;
+        transform: rotateY(180deg);
+        container-type: inline-size;
+        border-radius: 3px;
+        background:
+          linear-gradient(90deg, #0000 56%, #b9ab8c 56% 56.4%, #0000 56.4%) 0 0/100% 66% no-repeat,
+          linear-gradient(120deg, #f6efdc, #ebe1c8);
+        color: #33291c;
+        text-align: left;
+        box-shadow:
+          0 1px 2px #0005,
+          0 10px 20px -8px #0007;
+      }
+      .said {
+        position: absolute;
+        left: 5cqw;
+        top: 6cqw;
+        width: 48cqw;
+        font:
+          400 8cqw/1.05 Grace,
+          cursive;
+        color: #27466b;
+        text-wrap: balance;
+      }
+      .belt .rear .stamp {
+        position: absolute;
+        right: 4cqw;
+        top: 4cqw;
+        width: 17cqw;
+        rotate: 3deg;
+      }
+      .to {
+        position: absolute;
+        left: 60cqw;
+        right: 5cqw;
+        top: 30cqw;
+      }
+      .to i {
+        display: block;
+        height: 9cqw;
+        border-bottom: 1px solid #b9ab8c;
+      }
+      .rear :is(b, em) {
+        position: absolute;
+        left: 61cqw;
+        white-space: nowrap;
+        font:
+          400 6.6cqw/1 Grace,
+          cursive;
+        color: #27466b;
+      }
+      .rear b {
+        top: 32cqw;
+      }
+      .rear em {
+        top: 41cqw;
+      }
+      .pc .open {
+        position: absolute;
+        left: 14px;
+        bottom: 2px;
+        color: #33291c;
+        text-decoration-color: #33291c66;
+        font-size: 16px;
+        animation: dim 0.3s 0.45s backwards;
+      }
+      .belt .card {
+        display: block;
+        width: 300px;
+        aspect-ratio: 960/612;
+        border-radius: 3px;
+        background: #e9dfc6;
+        box-shadow:
+          0 1px 2px #0005,
+          0 10px 20px -8px #0007;
+      }
+      .belt .stamp {
+        width: 96px;
+        filter: drop-shadow(0 2px 3px #0005);
+      }
+      .belt img:not([src]) {
+        opacity: 0.35;
+      }
+      @media (max-width: 860px) {
+        .belt {
+          gap: 16px;
+          padding-block: 22px 16px;
+        }
+        .belt .card {
+          width: 264px;
+        }
+        .belt .stamp {
+          width: 80px;
+        }
+        #keeps {
+          padding-top: 44px;
+        }
+      }
+    </style>
+    <section id="keeps" hidden>
+      <h2 data-cut>Postcards</h2>
+      <div
+        class="rail"
+        id="cardRail"
+        tabindex="0"
+        role="group"
+        aria-label="Your postcards. Swipe to see more."
+      >
+        <div class="belt"></div>
+      </div>
+      <div class="rail" id="stampRail" tabindex="0" role="group" aria-label="Your stamps. Swipe to see more.">
+        <div class="belt"></div>
+      </div>
+    </section>
     <section id="states" hidden>
-      <h2>Where have you been?</h2>
+      <h2 data-cut>Where have you been?</h2>
       <div id="list"></div>
     </section>
+    <div id="camp">
+      <div
+        id="night"
+        role="img"
+        aria-label="A tent and a small car by a campfire under the stars. Safe travels."
+      >
+        <picture
+          ><source media="(max-width:700px)" srcset="tex/camp-tall-sky.svg" />
+          <img src="tex/camp-sky.svg" data-layer="sky" alt="" loading="lazy" /></picture
+        ><picture
+          ><source media="(max-width:700px)" srcset="tex/camp-tall-moon.svg" />
+          <img src="tex/camp-moon.svg" data-layer="moon" alt="" loading="lazy" /></picture
+        ><picture
+          ><source media="(max-width:700px)" srcset="tex/camp-tall-hills.svg" />
+          <img src="tex/camp-hills.svg" data-layer="hills" alt="" loading="lazy" /></picture
+        ><picture
+          ><source media="(max-width:700px)" srcset="tex/camp-tall-front.svg" />
+          <img src="tex/camp-front.svg" data-layer="front" alt="" loading="lazy"
+        /></picture>
+      </div>
+      <button class="link" id="fire">Put out the fire</button>
+    </div>
     <footer>
       <p id="sampleNote">
         A sample trip with made-up captions. The photos are public domain: Carol M. Highsmith’s at the Library
@@ -1533,7 +2633,8 @@
         </div>
       </div>
       <div class="row">
-        <a class="link" href="/privacy">Privacy</a
+        <button class="link" id="less" aria-pressed="false">Less movement</button
+        ><a class="link" href="/privacy">Privacy</a
         ><label class="link" id="restoreL"
           >Open a backup<input type="file" id="restore" accept=".zip,application/zip"
         /></label>
@@ -1556,6 +2657,15 @@
         background: var(--ink);
         color: var(--bg);
         z-index: 5;
+      }
+      #undo {
+        animation: toast 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.1);
+      }
+      @keyframes toast {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
       }
       #undo .link {
         text-decoration-color: currentColor;
@@ -1589,10 +2699,37 @@
       dialog::backdrop {
         background: #10130ed9;
       }
+      dialog[open] {
+        animation: lift 0.3s cubic-bezier(0.2, 0.9, 0.25, 1);
+      }
+      dialog[open]::backdrop {
+        animation: dim 0.3s;
+      }
+      @keyframes lift {
+        from {
+          opacity: 0;
+          transform: translateY(26px) scale(0.975);
+        }
+      }
+      @keyframes dim {
+        from {
+          opacity: 0;
+        }
+      }
       #takeRow {
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
+        gap: 12px;
         margin-top: 16px;
+      }
+      .calm #riff {
+        display: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #riff {
+          display: none;
+        }
       }
       #takeRow[hidden] {
         display: none;
@@ -2188,7 +3325,12 @@
       </div>
     </dialog>
     <dialog id="big" aria-label="Photo">
-      <img id="bigPic" alt="" />
+      <p id="bigWhere" aria-live="polite"></p>
+      <div id="reelBox">
+        <div id="reel" tabindex="0" role="group" aria-label="Photo. Swipe, or use the arrow keys."></div>
+        <button class="round" id="bigPrev" aria-label="Previous photo"></button
+        ><button class="round" id="bigNext" aria-label="Next photo"></button>
+      </div>
       <div class="row" id="bigRow"></div>
     </dialog>
 
@@ -2199,6 +3341,8 @@
     <script src="store.js"></script>
     <script src="press.js"></script>
     <script src="look.js"></script>
+    <script src="motion.js"></script>
+    <script src="road.js"></script>
     <script src="site.js"></script>
     <script src="app.js"></script>
   </body>

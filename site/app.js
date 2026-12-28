@@ -54,7 +54,7 @@
         ['pencil:tree', 17, 62, -6, 22],
         ['pencil:tree', 27, 72, 5, 15],
       ],
-      'ME:0': [['lighthouse', 10, 91, -8, 16]],
+      'ME:0': [['lighthouse', 11, 80, -8, 16]],
       'VA:0': [['trailhead', 14, 112, -9, 17]],
       'TN:0': [
         ['pencil:heart', 88, 12, 9, 16],
@@ -150,11 +150,13 @@
       : 'No states yet. Add photos, or tap a state you’ve been to.';
   };
 
+  let intro = false;
   function draw(fresh) {
     const n = Object.keys(S.states).length,
       o = own();
     const d = mode == 'setup' ? D : S,
-      glass = d.look == 'glass';
+      glass = d.look == 'glass',
+      held = $('map').contains(document.activeElement) && document.activeElement.dataset.k;
     dress(d);
     $('map').innerHTML =
       '<g id="mapg">' +
@@ -166,21 +168,23 @@
         )
         .join('') +
       sorted()
-        .map(([k, v]) => {
+        .map(([k, v], i) => {
           const m = STATES[k],
             [x, y, X, Y] = m.b,
             u = Store.small(onMap(first(v)));
-          return `<g data-k="${k}" class="${k == fresh ? 'new ' : ''}${k == cur ? 'cur' : ''}" tabindex="0" role="button" aria-label="${m.n}">${u ? `<clipPath id="c${k}"><path d="${m.d}"/></clipPath><image href="${esc(u)}" x="${x}" y="${y}" width="${X - x}" height="${Y - y}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>` : `<path class="flat" d="${m.d}"/>${m.a > 2500 ? `<text x="${m.c[0]}" y="${m.c[1] + 7}">${k}</text>` : ''}`}${glass && u ? `<path class="gloss" d="${m.d}"/>` : ''}<path class="edge" d="${m.d}"/></g>`;
+          return `<g data-k="${k}" class="${k == fresh ? 'new ' : ''}${k == cur ? 'cur' : ''}" style="--n:${intro ? i : 0}" tabindex="0" role="button" aria-label="${m.n}">${intro || k == fresh ? `<path class="base" d="${m.d}"/>` : ''}<g class="pic">${u ? `<clipPath id="c${k}"><path d="${m.d}"/></clipPath><image href="${esc(u)}" x="${x}" y="${y}" width="${X - x}" height="${Y - y}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>` : `<path class="flat" d="${m.d}"/>${m.a > 2500 ? `<text x="${m.c[0]}" y="${m.c[1] + 7}">${k}</text>` : ''}`}${glass && u ? `<path class="gloss" d="${m.d}"/>` : ''}<path class="edge" d="${m.d}"/></g></g>`;
         })
         .join('') +
       '</g>';
     peek();
+    if (held) {
+      const b = $('map').querySelector(`[data-k=${held}]`);
+      if (b) b.focus({ preventScroll: true });
+    }
     $('title').textContent = o ? S.name : 'Been there, parked that';
     $('head').classList.toggle('site', !o);
     $('count').textContent = (o ? '' : 'Sample map: ') + tally();
-    const at = `${3 + (n / 50) * 94}%`;
-    $('pin').style.left = at;
-    $('road').firstElementChild.style.width = at;
+    if (mode != 'setup') road();
     $('states').hidden = $('mineNote').hidden = !o;
     $('sampleNote').hidden = $('intro').hidden = o;
     $('make').hidden = o;
@@ -200,6 +204,391 @@
         f == 1 ? '1 new photo is only on this device.' : `${f} new photos are only on this device.`;
     } else $('safe').hidden = true;
   }
+  /* The road under the map. The car stays put and the country goes by; the stop beside it is the one marked on the map */
+  let here = '',
+    driven = 0,
+    rolled = 0;
+  const farAway = () =>
+    ($('far').style.transform =
+      `translate3d(${(-lane.scrollLeft * 0.5 - wide() * 0.25 - rolled * 0.55).toFixed(1)}px,0,0)`);
+  const lane = $('lane'),
+    drive = $('drive');
+  $('car').firstElementChild.innerHTML = Road.car;
+  {
+    const [a, b] = drive.querySelectorAll('.go');
+    a.innerHTML = icon('back');
+    b.innerHTML = icon('next');
+    a.onclick = () => pull(-1);
+    b.onclick = () => pull(1);
+  }
+  function road() {
+    const o = own(),
+      l = sorted(),
+      key =
+        (o ? 'm' : 's') +
+        l
+          .map(
+            ([k, v]) =>
+              k +
+              v.when +
+              (first(v)
+                ? Store.small(onMap(first(v))).length +
+                  ':' +
+                  (first(v).id || '') +
+                  (first(v).o || '') +
+                  (first(v).m || '')
+                : ''),
+          )
+          .join() +
+        S.photo.length +
+        won;
+    if (road.key == key) return;
+    const fresh = !road.key || road.key[0] != key[0];
+    road.key = key;
+    const stop = (k, h) => `<li class="stop" data-at="${k}">${Road.near(k)}${h}</li>`,
+      x = lane.scrollLeft;
+    lane.innerHTML =
+      stop(
+        'start',
+        `<button class="board ask" data-go="1">${o && !l.length ? 'Your road starts here' : 'Swipe to drive'}</button>`,
+      ) +
+      l
+        .map(([k, v]) => {
+          const p = first(v),
+            u = p && Store.small(onMap(p));
+          return stop(
+            k,
+            `${won == k ? `<span class="prize thump">${artImg('stamp', k)}</span>` : ''}<button class="board" data-k="${k}" aria-label="${esc(STATES[k].n)}${v.when ? ', ' + esc(v.when) : ''}">${u ? `<img src="${esc(u)}" alt="" loading="lazy" draggable="false">` : `<b class="blank">${k}</b>`}<span>${STATES[k].n}<i>${esc(short(v.when) || '')}</i></span></button>`,
+          );
+        })
+        .join('') +
+      stop(
+        'end',
+        `<button class="board ask" data-new="1">${o ? 'Where to next?<br>Add photos' : 'Your trip here.<br>Make my map'}</button>`,
+      );
+    hydrate(lane);
+    $('far').innerHTML = ['start', ...l.map((q) => q[0]), 'end']
+      .map((k) => `<div>${Road.far(k)}</div>`)
+      .join('');
+    lane.scrollLeft = fresh ? 0 : x;
+    seen();
+    keeps(l, fresh);
+    requestAnimationFrame(follow);
+  }
+  const stops = () => lane.children,
+    wide = () => stops()[0].offsetWidth;
+  let still = 0;
+  function seen() {
+    if (!stops().length) return;
+    const w = wide(),
+      x = lane.scrollLeft,
+      i = Motion.clamp(Math.round(x / w), 0, stops().length - 1),
+      el = stops()[i],
+      k = el.dataset.at,
+      d = x - driven;
+    driven = x;
+    farAway();
+    for (const q of $('car').querySelectorAll('.wheel'))
+      q.style.transform = `rotate(${((x + rolled) * 2.2).toFixed(0)}deg)`;
+    if (Math.abs(d) > 0.5) {
+      drive.classList.add('moving');
+      if (Math.abs(d) > 2) drive.classList.toggle('back', d < 0);
+      clearTimeout(still);
+      still = setTimeout(() => drive.classList.remove('moving', 'back'), 260);
+    }
+    if (here != k) {
+      here = k;
+      for (const s of stops()) s.classList.toggle('here', s == el);
+      hop(STATES[k] ? k : '');
+    }
+    const [a, b] = drive.querySelectorAll('.go');
+    a.disabled = x < w * 0.5;
+    b.disabled = x > w * (stops().length - 1.5);
+  }
+  // The pin on the map jumps to the stop you're at
+  function hop(k) {
+    const h = $('hop'),
+      was = h.dataset.k;
+    h.dataset.k = k;
+    h.hidden = !k;
+    if (!k) return;
+    const [x, y] = STATES[k].c;
+    h.style.left = x / 9.75 + '%';
+    h.style.top = y / 6.1 + '%';
+    if (!was || Motion.calm() || was == k) return;
+    const b = $('mapbox').getBoundingClientRect(),
+      [u, v] = STATES[was].c,
+      dx = ((u - x) / 975) * b.width,
+      dy = ((v - y) / 610) * b.height,
+      up = Math.min(46, 14 + Math.hypot(dx, dy) * 0.22);
+    h.getAnimations().forEach((a) => a.cancel());
+    h.animate(
+      [
+        { transform: `translate(${dx}px,${dy}px)`, easing: 'cubic-bezier(.2,.6,.4,1)' },
+        { transform: `translate(${dx / 2}px,${dy / 2 - up}px)`, easing: 'cubic-bezier(.6,0,.8,.5)' },
+        { transform: 'none', offset: 0.86 },
+        { transform: 'scale(1.12,.86)', offset: 0.93 },
+        { transform: 'none' },
+      ],
+      { duration: 430 },
+    );
+  }
+  // Postcards and stamps from the trip. Each is printed only when it is about to be seen
+  let printer = null,
+    moved = 0,
+    wait = 0;
+  const due = new Set(),
+    print1 = () => {
+      clearTimeout(wait);
+      if (!due.size) return;
+      const quiet = performance.now() - moved;
+      if (quiet < 160) {
+        wait = setTimeout(print1, 170 - quiet);
+        return;
+      }
+      const b = due.values().next().value;
+      due.delete(b);
+      if (b.isConnected) hydrate(b);
+      wait = setTimeout(print1, 40);
+    };
+  function keeps(l, fresh) {
+    const got = l.filter(([k, v]) => v.pics.length);
+    $('keeps').hidden = !got.length;
+    if (printer) printer.disconnect();
+    if (!got.length) return;
+    for (const [id, kind, amt] of [
+      ['cardRail', 'card', 2.2],
+      ['stampRail', 'stamp', 5],
+    ]) {
+      const r = $(id),
+        list = kind == 'card' ? got : [...got].reverse(),
+        x = r.scrollLeft;
+      r.classList.toggle('few', list.length < 4);
+      r.firstElementChild.innerHTML = list
+        .map(([k, v]) => {
+          const tilt = `--r:${rnd(k + kind, amt).toFixed(1)}deg`,
+            n = STATES[k].n;
+          return kind == 'stamp'
+            ? `<button class="it" data-k="${k}" style="${tilt}" aria-label="${esc(n)}, see it in the album">${artImg(kind, k)}</button>`
+            : `<div class="it pc" data-k="${k}" style="${tilt}"><button class="flip" aria-pressed="false" aria-label="Postcard from ${esc(n)}. Turn it over"><span class="faces"><span class="front">${artImg('card', k)}</span><span class="rear"><span class="said">${esc(v.what || 'Wish you were here.')}</span><span class="to"><i></i><i></i></span><b>${esc(n)}</b><em>${esc(v.when || '')}</em>${artImg('stamp', k)}</span></span></button><button class="link open" hidden>See it in the album</button></div>`;
+        })
+        .join('');
+      r.scrollLeft = fresh ? 0 : x;
+    }
+    printer = new IntersectionObserver(
+      (es) => {
+        for (const e of es)
+          if (e.isIntersecting) {
+            printer.unobserve(e.target);
+            due.add(e.target);
+          }
+        print1();
+      },
+      { rootMargin: '300px 260px' },
+    );
+    for (const b of $('keeps').querySelectorAll('.belt .it')) printer.observe(b);
+  }
+  for (const r of [$('cardRail'), $('stampRail')]) {
+    r.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-k]');
+      if (!b) return;
+      const f = e.target.closest('.flip');
+      if (!f) return goTo(b.dataset.k + ':0');
+      const on = b.classList.toggle('over');
+      f.setAttribute('aria-pressed', on);
+      b.lastElementChild.hidden = !on;
+      for (const o of r.querySelectorAll('.pc.over'))
+        if (o != b) {
+          o.classList.remove('over');
+          o.firstElementChild.setAttribute('aria-pressed', false);
+          o.lastElementChild.hidden = true;
+        }
+    });
+    let x0 = 0,
+      run = null;
+    r.addEventListener('scroll', () => (moved = performance.now()), { passive: true });
+    Motion.drag(r, {
+      can: (d, e) => e.pointerType == 'mouse',
+      start() {
+        if (run) run.stop();
+        x0 = r.scrollLeft;
+        r.classList.add('held');
+      },
+      move(d) {
+        r.scrollLeft = x0 - d;
+      },
+      end(d, v) {
+        const to = Motion.clamp(r.scrollLeft - v * 0.4, 0, r.scrollWidth - r.clientWidth);
+        run = Motion.spring({
+          x: r.scrollLeft,
+          v: -v,
+          to,
+          quick: 0.9,
+          rest: 0.5,
+          step: (x) => (r.scrollLeft = x),
+          done() {
+            r.classList.remove('held');
+          },
+        });
+      },
+    });
+  }
+  /* Scrolling the page moves things too. Nothing waits for it or takes it over: the page scrolls as always, and these follow.
+   The car rolls on, the album is lifted off the table, the keepsakes slide past each other, the moon comes up over the camp */
+  let eased = scrollY,
+    slack = 0,
+    easing = 0;
+  const seenBy = (el, h) => {
+    const r = el.getBoundingClientRect(),
+      top = r.top + slack;
+    return top + r.height < -80 || top > h + 80 || !r.height
+      ? null
+      : [(h - top) / (h + r.height), { top, height: r.height }];
+  };
+  const q0 = (top, h) => top < h + 200 && top > -$('book').offsetHeight * 1.5;
+  function follow() {
+    if (!stops().length) return;
+    const h = innerHeight,
+      calm = Motion.calm(),
+      B = $('book');
+    let q = seenBy(drive, h);
+    if (q && !calm) {
+      const was = rolled;
+      rolled = (Motion.clamp(q[0], 0, 1) - 0.5) * (small() ? 150 : 260);
+      if (Math.abs(rolled - was) > 0.2) {
+        $('car').style.translate = `${rolled.toFixed(1)}px 0`;
+        farAway();
+        for (const w of $('car').querySelectorAll('.wheel'))
+          w.style.transform = `rotate(${((lane.scrollLeft + rolled) * 2.2).toFixed(0)}deg)`;
+        drive.classList.add('moving');
+        drive.classList.toggle('back', rolled < was - 0.6);
+        clearTimeout(still);
+        still = setTimeout(() => drive.classList.remove('moving', 'back'), 220);
+      }
+    }
+    const r = $('album').getBoundingClientRect(),
+      top = r.top + slack + B.offsetTop - (B.offsetParent == $('album') ? 0 : $('album').offsetTop),
+      t = calm ? 1 : Motion.clamp((h - top) / Math.min(B.offsetHeight * 0.95, h * 0.82), 0, 1),
+      e = (1 - t) ** 1.6;
+    B.style.rotate = t < 1 ? `x ${(e * 56).toFixed(2)}deg` : '';
+    B.style.scale = t < 1 ? (1 - e * 0.1).toFixed(4) : '';
+    if (q0(top, h)) scrollOpen(top, h);
+    for (const [id, way] of [
+      ['cardRail', -1],
+      ['stampRail', 1],
+    ]) {
+      q = seenBy($(id), h);
+      if (q)
+        $(id).firstElementChild.style.transform = calm
+          ? ''
+          : `translate3d(${((Motion.clamp(q[0], 0, 1) - 0.5) * way * (small() ? 170 : 320)).toFixed(1)}px,0,0)`;
+    }
+    q = seenBy($('night'), h);
+    if (q) {
+      const u = calm ? 0 : 1 - Motion.clamp((h - q[1].top) / (q[1].height + 60), 0, 1);
+      for (const im of $('night').querySelectorAll('img')) {
+        const y = { sky: 0, moon: 0.5, hills: 0.16, front: 0.07 }[im.dataset.layer] * u * q[1].height;
+        im.style.transform = y ? `translate3d(0,${y.toFixed(1)}px,0)` : '';
+      }
+    }
+  }
+  const ease = (t) => {
+    const y = scrollY,
+      dt = Math.min(50, t - (ease.t || t - 16));
+    ease.t = t;
+    eased += (y - eased) * (1 - Math.exp(-dt / 85));
+    if (Math.abs(y - eased) > innerHeight * 0.7) eased = y - Math.sign(y - eased) * innerHeight * 0.7;
+    if (Math.abs(y - eased) < 0.4 || Motion.calm()) {
+      eased = y;
+      easing = 0;
+      ease.t = 0;
+    } else easing = requestAnimationFrame(ease);
+    slack = y - eased;
+    follow();
+  };
+  addEventListener(
+    'scroll',
+    () => {
+      moved = performance.now();
+      if (!easing) easing = requestAnimationFrame(ease);
+    },
+    { passive: true },
+  );
+  addEventListener('resize', () => follow());
+  const driveTo = (i, smooth = true) =>
+      lane.scrollTo({ left: i * wide(), behavior: smooth && !Motion.calm() ? 'smooth' : 'auto' }),
+    pull = (d) => driveTo(Math.round(lane.scrollLeft / wide()) + d);
+  const parkAt = (k) => {
+    const i = [...stops()].findIndex((s) => s.dataset.at == k);
+    if (i >= 0) driveTo(i);
+  };
+  lane.addEventListener(
+    'scroll',
+    () => {
+      if (!seen.q)
+        seen.q = requestAnimationFrame(() => {
+          seen.q = 0;
+          seen();
+        });
+    },
+    { passive: true },
+  );
+  lane.addEventListener('click', (e) => {
+    const b = e.target.closest('.board');
+    if (!b) return;
+    if (b.dataset.new)
+      return own()
+        ? ($('many').firstElementChild.nextElementSibling?.click() ??
+            $('many').querySelector('input').click())
+        : begin();
+    if (b.dataset.go) return pull(1);
+    const s = b.closest('.stop');
+    if (!s.classList.contains('here')) return parkAt(s.dataset.at);
+    open(b.dataset.k);
+  });
+  lane.addEventListener('keydown', (e) => {
+    if (e.target == lane && (e.key == 'ArrowLeft' || e.key == 'ArrowRight')) {
+      e.preventDefault();
+      pull(e.key == 'ArrowRight' ? 1 : -1);
+    }
+  });
+  // A mouse can take hold of the road too, and give it a push
+  {
+    let x0 = 0,
+      run = null;
+    Motion.drag(lane, {
+      can: (d, e) => e.pointerType == 'mouse',
+      start() {
+        if (run) run.stop();
+        x0 = lane.scrollLeft;
+        lane.classList.add('held');
+      },
+      move(d) {
+        lane.scrollLeft = x0 - d;
+      },
+      end(d, v) {
+        const w = wide(),
+          to = Motion.clamp(Math.round((lane.scrollLeft - v * 0.32) / w), 0, stops().length - 1) * w;
+        run = Motion.spring({
+          x: lane.scrollLeft,
+          v: -v,
+          to,
+          quick: 0.6,
+          rest: 0.4,
+          step: (x) => (lane.scrollLeft = x),
+          done() {
+            lane.classList.remove('held');
+            lane.scrollLeft = to;
+          },
+        });
+      },
+    });
+  }
+  addEventListener('resize', () => {
+    const i = [...stops()].findIndex((s) => s.dataset.at == here);
+    if (i >= 0) driveTo(i, false);
+    seen();
+  });
   const refresh = async (k) => {
     await Promise.all(Object.values(S.states).map((v) => Store.thumb(onMap(first(v)))));
     draw(k);
@@ -211,9 +600,9 @@
   function side() {
     const o = own(),
       el = $('side'),
-      was = $('tops') ? $('tops').scrollLeft : 0;
+      was = el.querySelector('#tops')?.scrollLeft || 0;
     $('head').lastElementChild.hidden = mode == 'setup';
-    el.className = cur || mode ? 'sheet' : '';
+    if (!!(cur || mode) != el.classList.contains('sheet')) el.className = cur || mode ? 'sheet' : '';
     if (mode == 'setup')
       el.innerHTML = `<div id="card"><h2>${mine ? 'Your album' : 'Name your album'}</h2><label>What is it called?<input type="text" id="rvName" maxlength="28" autocomplete="off" value="${esc(mine ? mine.name : '')}" placeholder="My memories"></label><svg id="peek" viewBox="0 0 975 610" aria-hidden="true"></svg><div class="opt"><b>Map color</b>${swatches('dtint', Look.MAPS, D.tint, 'Map color')}</div><div class="opt"><b>Map style</b><div class="seg" data-seg="dlook" role="group" aria-label="Map style">${[
         ['', 'Solid'],
@@ -235,30 +624,55 @@
     } else if (cur) {
       const v = S.states[cur],
         m = STATES[cur],
+        line = sorted().map((q) => q[0]),
+        pos = line.indexOf(cur),
         u = Store.small(o ? onMap(first(v)) : first(v)),
-        n = v.pics.length;
-      el.innerHTML =
-        '<div id="card">' +
+        n = v.pics.length,
+        hopTo = (k, t, no, ic) =>
+          `<button class="round" data-hop="${k || ''}"${k ? '' : ' disabled'} aria-label="${k ? t + STATES[k].n : no}">${icon(ic)}</button>`;
+      const media =
         (o && u
-          ? `<div id="shape">${inShape(cur, u)}</div><button class="step" id="adj">${icon('crop')}Adjust photo</button>` +
+          ? `<div class="proud"><div id="shape">${inShape(cur, u)}</div><div id="won"${won == cur ? ' class="thump"' : ''}>${artImg('stamp', cur, `Your ${m.n} stamp`)}</div></div><button class="step" id="adj">${icon('crop')}Adjust photo</button>` +
             (n > 1
               ? `<div><p id="topTip"><b>Which photo goes on the map?</b> ${n == 2 ? 'Both' : 'All ' + n} are in the album.</p><div id="tops" role="group" aria-labelledby="topTip">${v.pics.map((p, i) => `<button data-top="${esc(p.id)}" aria-pressed="${p == first(v)}" aria-label="Photo ${i + 1}"><img data-id="${esc(p.id)}" alt=""></button>`).join('')}</div></div>`
               : '')
           : u
-            ? `<img id="photo" src="${esc(u)}" alt="">`
-            : '') +
-        (o
-          ? pick(n, n ? 'Add more photos' : 'Add photos', 1) +
-            `<h2>${m.n}</h2><label>When<input type="text" id="when" maxlength="30" autocomplete="off" value="${esc(v.when)}" placeholder="July 2024"></label><label>What happened<input type="text" id="what" maxlength="110" autocomplete="off" value="${esc(v.what)}" placeholder="We forgot the can opener"></label><div class="row"><button class="sign" id="ok">Done</button>${n ? '<button class="link" id="see">See it in the album</button>' : ''}<button class="link" id="off">Remove ${m.n}</button></div>`
-          : `<div><h2>${m.n}</h2>${v.when ? `<p class="when">${esc(v.when)}</p>` : ''}</div>${v.what ? `<p class="what">${esc(v.what)}</p>` : ''}<div class="row">${n ? '<button class="link" id="see">See it in the album</button>' : ''}<button class="link" id="ok">Back to ${esc(S.name)}</button></div>`) +
-        '</div>';
+            ? `<img id="photo" src="${esc(u)}" alt="" draggable="false">`
+            : '') + (o ? pick(n, n ? 'Add more photos' : 'Add photos', 1) : '');
+      // While someone is typing, only the photos are redrawn
+      if (
+        el.dataset.k == cur &&
+        el.querySelector('#media') &&
+        el.contains(document.activeElement) &&
+        document.activeElement.matches('input[type=text]')
+      )
+        el.querySelector('#media').innerHTML = media;
+      else
+        el.innerHTML =
+          `<div id="card"><div class="along">${hopTo(line[pos - 1], 'Back to ', 'This is the first stop', 'back')}<div><h2>${m.n}</h2>${o || !v.when ? `<p class="when">Stop ${pos + 1} of ${line.length}</p>` : `<p class="when">${esc(v.when)}</p>`}</div>${hopTo(line[pos + 1], 'On to ', 'This is the last stop', 'next')}</div><div id="media">${media}</div>` +
+          (o
+            ? `<label>When<input type="text" id="when" maxlength="30" autocomplete="off" value="${esc(v.when)}" placeholder="July 2024"></label><label>What happened<input type="text" id="what" maxlength="110" autocomplete="off" value="${esc(v.what)}" placeholder="We forgot the can opener"></label><div class="row"><button class="sign" id="ok">Done</button>${n ? '<button class="link" id="see">See it in the album</button>' : ''}<button class="link" id="off">Remove ${m.n}</button></div>`
+            : `${v.what ? `<p class="what">${esc(v.what)}</p>` : ''}<div class="row"><button class="sign" id="ok">Close</button>${n ? '<button class="link" id="see">See it in the album</button>' : ''}</div>`) +
+          '</div>';
     } else
       el.innerHTML =
         (S.photo ? `<figure><img src="${esc(S.photo)}" alt="${esc(S.name)}"></figure>` : '') +
         (o
           ? `<div class="row">${S.loose.length ? `<button class="link" id="sort">${S.loose.length == 1 ? '1 photo needs a state' : S.loose.length + ' photos need a state'}</button>` : ''}<button class="link" id="edit">Change name, colors or cover</button></div>`
           : '');
-    const t = $('tops');
+    if (cur) {
+      hydrate(el);
+      if (!mode) parkAt(cur);
+    }
+    fits();
+    if (!$('big').open) layer(!!(cur || mode));
+    if (small() && el.className.includes('sheet')) {
+      if (!el.querySelector('.grab'))
+        el.insertAdjacentHTML('afterbegin', '<div class="grab" aria-hidden="true"></div>');
+    }
+    el.dataset.k = cur || '';
+    if (mode == 'setup') peek();
+    const t = el.querySelector('#tops');
     if (t) {
       t.scrollLeft = was;
       const v = S.states[cur];
@@ -279,20 +693,176 @@
   };
   const pick = (has, t, multi) =>
     `<label class="file${has ? '' : ' big'}"><span id="ft">${t}</span><input type="file" id="file" accept="image/*"${multi ? ' multiple' : ''}></label><p id="err" role="alert" hidden></p>`;
+  let won = '';
   function open(k) {
     cur = k;
     mode = '';
     draw();
     side();
+    $('side').scrollTop = 0;
     if (small()) $('ok').focus({ preventScroll: true });
     else if ($('side').getBoundingClientRect().top < 0) scrollTo({ top: 0, behavior: 'smooth' });
   }
+  // The phone's own Back button closes whatever is open on top, and only then leaves the site
+  let deep = false;
+  const layer = (up) => {
+    if (up && !deep && small()) {
+      try {
+        history.scrollRestoration = 'manual';
+        history.pushState({ up: 1 }, '');
+        deep = true;
+      } catch {}
+    } else if (!up && deep) {
+      deep = false;
+      try {
+        history.back();
+      } catch {}
+    }
+  };
+  addEventListener('popstate', () => {
+    if (!deep) return;
+    deep = false;
+    const d = [...document.querySelectorAll('dialog[open]')].pop();
+    if (d) d.close();
+    else if (cur || mode) shut();
+    else if (deco) decorate(false);
+  });
   function shut() {
+    tuck();
     cur = null;
     mode = '';
     draw();
     side();
     book();
+  }
+  /* On a phone the panel is a sheet of paper you can pull down to put away, or push sideways to go to the next stop */
+  const fits = () => {
+    const el = $('side');
+    el.classList.toggle('fits', el.scrollHeight <= el.clientHeight + 2);
+  };
+  function tuck(from = 0) {
+    const el = $('side');
+    if (!small() || !el.classList.contains('sheet') || Motion.calm()) return;
+    const g = el.cloneNode(true);
+    g.id = '';
+    g.className = 'sheet ghost';
+    g.removeAttribute('aria-live');
+    g.setAttribute('aria-hidden', 'true');
+    g.inert = true;
+    for (const x of g.querySelectorAll('[id]')) if (x.tagName != 'clipPath') x.dataset.was = x.id;
+    document.body.append(g);
+    g.scrollTop = el.scrollTop;
+    el.style.transform = '';
+    g.animate([{ transform: `translateY(${from}px)` }, { transform: 'translateY(105%)' }], {
+      duration: 240,
+      easing: 'cubic-bezier(.4,0,.9,.6)',
+    })
+      .finished.catch(() => {})
+      .then(() => g.remove());
+  }
+  function along(d, v = 0) {
+    const l = sorted().map((q) => q[0]),
+      k = l[l.indexOf(cur) + d],
+      c = $('card');
+    if (!k) return false;
+    if (!small() || Motion.calm()) {
+      open(k);
+      return true;
+    }
+    const w = innerWidth,
+      x0 = +c.dataset.x || 0;
+    c.animate(
+      [
+        { transform: `translateX(${x0}px)`, opacity: 1 },
+        { transform: `translateX(${-d * w * 0.7}px)`, opacity: 0 },
+      ],
+      { duration: 130, easing: 'ease-in' },
+    )
+      .finished.catch(() => {})
+      .then(() => {
+        open(k);
+        $('card').animate(
+          [
+            { transform: `translateX(${d * w * 0.5}px)`, opacity: 0 },
+            { transform: 'none', opacity: 1 },
+          ],
+          { duration: 300, easing: 'cubic-bezier(.16,1,.3,1)' },
+        );
+      });
+    return true;
+  }
+  {
+    const el = $('side'),
+      busyBit = 'input,select,textarea,#tops,#pickers,.sw,.seg,label.file';
+    Motion.drag(el, {
+      axis: 'y',
+      can: (d, e) =>
+        small() &&
+        el.classList.contains('sheet') &&
+        d > 0 &&
+        (e.target.closest('.grab') || (el.classList.contains('fits') && !e.target.closest(busyBit))),
+      start() {
+        el.style.transition = 'none';
+      },
+      move(d) {
+        el.style.transform = `translateY(${(d > 0 ? d : Motion.rubber(d, 90)).toFixed(1)}px)`;
+      },
+      end(d, v, off) {
+        el.style.transition = '';
+        if (!off && d > 0 && (d + v * 0.18 > el.offsetHeight * 0.38 || v > 650)) {
+          tuck(d);
+          cur = null;
+          mode = '';
+          draw();
+          side();
+          book();
+          return;
+        }
+        Motion.spring({
+          x: d > 0 ? d : Motion.rubber(d, 90),
+          v,
+          to: 0,
+          quick: 0.36,
+          soft: 0.9,
+          rest: 0.3,
+          step: (y) => (el.style.transform = `translateY(${y.toFixed(1)}px)`),
+          done: () => (el.style.transform = ''),
+        });
+      },
+    });
+    Motion.drag(el, {
+      can: (d, e) => small() && !!cur && !e.target.closest(busyBit),
+      start() {},
+      move(d) {
+        const c = $('card'),
+          l = sorted().map((q) => q[0]),
+          there = l[l.indexOf(cur) - Math.sign(d)],
+          x = there ? d : Motion.rubber(d, 120);
+        c.dataset.x = x;
+        c.style.transform = `translateX(${x.toFixed(1)}px)`;
+      },
+      end(d, v, off) {
+        const c = $('card'),
+          dir = d < 0 ? 1 : -1;
+        if (
+          !off &&
+          (Math.abs(d + v * 0.16) > innerWidth * 0.3 || Math.abs(v) > 450) &&
+          Math.sign(v || d) == Math.sign(d) &&
+          along(dir)
+        )
+          return;
+        const x = +c.dataset.x || 0;
+        Motion.spring({
+          x,
+          to: 0,
+          quick: 0.36,
+          soft: 0.85,
+          rest: 0.3,
+          step: (q) => (c.style.transform = `translateX(${q.toFixed(1)}px)`),
+          done: () => (c.style.transform = ''),
+        });
+      },
+    });
   }
   // Little squares of color to pick from, with one that opens the device's own color picker
   const swatches = (n, list, val, what) =>
@@ -309,10 +879,9 @@
   function peek() {
     const p = $('peek');
     if (p)
-      p.innerHTML = $('map').innerHTML.replace(
-        / (tabindex|role|aria-label|data-k|id="mapg")(="[^"]*")?/g,
-        '',
-      );
+      p.innerHTML = Object.entries(STATES)
+        .map(([k, m]) => `<path class="${S.states[k] ? 'flat' : 'base'}" d="${m.d}"/>`)
+        .join('');
   }
   const PICK = {
     dtint: (v) => {
@@ -431,6 +1000,12 @@
       $('undo').hidden = true;
       back();
     };
+    $('undo')
+      .getAnimations()
+      .forEach((a) => {
+        a.cancel();
+        a.play();
+      });
     clearTimeout(say.t);
     say.t = setTimeout(() => ($('undo').hidden = true), back ? 9000 : 6000);
   }
@@ -451,7 +1026,43 @@
       const t = e.target.closest('[data-k]');
       if (t) f(t.dataset.k);
     });
-  on('map', choose);
+  // Rhode Island is 5 pixels wide on a phone, so a tap close to a small state counts
+  $('map').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-k]'),
+      r = $('map').getBoundingClientRect(),
+      z = r.width / 975,
+      side = (k) => {
+        const [a, b, c, d] = STATES[k].b;
+        return Math.min(c - a, d - b) * z;
+      };
+    let k = t && t.dataset.k;
+    if (!k || side(k) < 26) {
+      const x = (e.clientX - r.left) / z,
+        y = (e.clientY - r.top) / z;
+      let best = 24 / z;
+      for (const q in STATES) {
+        if (side(q) >= 26) continue;
+        const [a, b] = STATES[q].c,
+          d = Math.hypot(a - x, b - y);
+        if (d < best) {
+          best = d;
+          k = q;
+        }
+      }
+    }
+    if (k) choose(k);
+  });
+  // Tapping away from the panel on a phone puts it away
+  document.addEventListener('click', (e) => {
+    if (
+      small() &&
+      (cur || mode) &&
+      !e
+        .composedPath()
+        .some((x) => x.matches && x.matches('#side,#map,#lane,dialog,#undo,.ghost,button,label,a'))
+    )
+      shut();
+  });
   on('list', (k) => {
     S.states[k] ? open(k) : add(k, true);
     const b = $('list').querySelector(`[data-k=${k}]`);
@@ -473,12 +1084,19 @@
 
   // Adding photos, one or a hundred. A few are worked on at once, each shows as soon as its small copy is ready
   let busy = false;
+  const buzz = () => {
+    try {
+      navigator.vibrate && navigator.vibrate(14);
+    } catch {}
+  };
   async function addPhotos(files, k) {
+    let showOff = '';
     files = [...files];
     const n = files.length,
       m = mine;
     if (!n || busy) return;
     busy = true;
+    const v0 = k ? m.states[k].pics.length : -1;
     const to = new Set(),
       fresh = new Set(),
       ready = Array(n);
@@ -585,9 +1203,41 @@
       navigator.storage && navigator.storage.persist && navigator.storage.persist();
     } catch {}
     if (S == m) {
+      if (v0 == 0 && to.size) {
+        won = k;
+        buzz();
+        if (
+          small() &&
+          cur == k &&
+          !$('side').contains(document.activeElement?.closest?.('input[type=text]'))
+        ) {
+          showOff = k;
+          tuck();
+          cur = null;
+          last = k;
+        } else setTimeout(() => (won = ''), 1200);
+      }
       if (lost && !k && !cur) mode = 'loose';
       if (mode == 'loose') await Promise.all(m.loose.slice(0, 24).map(Store.thumb));
       await refresh(last);
+    }
+    if (showOff) {
+      side();
+      scrollTo({
+        top: Math.max(0, $('mapbox').getBoundingClientRect().top + scrollY - 70),
+        behavior: 'smooth',
+      });
+      parkAt(showOff);
+      setTimeout(() => (won = ''), 1500);
+      if (!full && !bad)
+        return say(
+          `${STATES[showOff].n} is on your map.`,
+          () => {
+            open(showOff);
+            $('when').focus();
+          },
+          'Add a note',
+        );
     }
     say(
       full
@@ -668,6 +1318,8 @@
     }
   });
   $('side').addEventListener('click', (e) => {
+    const hp = e.target.closest('[data-hop]');
+    if (hp) return void along(hp.getAttribute('aria-label').startsWith('On') ? 1 : -1);
     const id = e.target.id,
       p = e.target.closest('#pickers button');
     if (p) return p.setAttribute('aria-pressed', p.getAttribute('aria-pressed') != 'true');
@@ -965,14 +1617,15 @@
     const on = sel && sel.k == L.k && sel.p == key,
       u = Store.peek(p),
       q = (v) => (v * z).toFixed(2) + 'cqw',
-      t = (s % 7) % 3;
+      t = (s % 7) % 3,
+      off = L.j || ((L.o || 0) + (S.mix[L.k] || 0)) % 4 > 1 ? ' off' : '';
     const fast =
       kind == 'deckle' && s % 5
         ? '<i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>'
         : s % 4 == 1
-          ? `<img class="tp a" src="tex/tape${t}.webp" alt=""><img class="tp b" src="tex/tape${t}.webp" alt="">`
+          ? `<img class="tp a${off}" src="tex/tape${t}.webp" alt=""><img class="tp b${off}" src="tex/tape${t}.webp" alt="">`
           : `<img class="tp" src="tex/tape${t}.webp" alt="">`;
-    return `<button class="print" data-pic="${L.i + n}" data-key="${esc(key)}"${deco ? ` aria-pressed="${!!on}"` : ''} style="${box(x, y, W * z, H * z)};--r:${r.toFixed(2)}deg;--q:${rnd('q' + L.k + n, 7).toFixed(1)}deg" aria-label="${esc(STATES[L.s].n)}, photo ${L.i + n + 1}"><span class="face ${kind}"${kind == 'deckle' ? ` style="${deckle(W, H)}"` : ''}><img ${u ? `src="${esc(u)}"` : `data-id="${esc(p.id)}"${p.c ? ` data-c="${p.c.join()}"` : ''}${p.o ? ` data-o="${p.o}"` : ''}`} alt="" draggable="false" style="left:${q(m)};top:${q(m)};width:${q(iw)};height:${q(ih)}">${kind == 'seventies' && date ? `<em style="font-size:${q(2.3)};bottom:${q(1)};right:${q(m)}">${esc(date)}</em>` : ''}</span>${fast}</button>`;
+    return `<button class="print" data-pic="${L.i + n}" data-key="${esc(key)}"${deco ? ` aria-pressed="${!!on}"` : ''} style="${box(x, y, W * z, H * z)};--r:${r.toFixed(2)}deg;--q:${rnd('q' + L.k + n, 7).toFixed(1)}deg" aria-label="${esc(STATES[L.s].n)}, photo ${L.i + n + 1}"><span class="face ${kind}"${kind == 'deckle' ? ` style="${deckle(W, H)}"` : ''}><img ${u ? `src="${esc(u)}"` : `data-id="${esc(p.id)}"${p.c ? ` data-c="${p.c.join()}"` : ''}${p.o ? ` data-o="${p.o}"` : ''}`} alt="" decoding="sync" draggable="false" style="left:${q(m)};top:${q(m)};width:${q(iw)};height:${q(ih)}">${kind == 'seventies' && date ? `<em style="font-size:${q(2.3)};bottom:${q(1)};${off || s % 4 != 1 ? 'right' : 'left'}:${q(m)}">${esc(date)}</em>` : ''}</span>${fast}</button>`;
   }
   const artId = (kind, k) => {
     const v = S.states[k];
@@ -997,7 +1650,7 @@
   };
   const artImg = (kind, k, alt = '') => {
     const u = Art.peek(artId(kind, k));
-    return `<img class="${kind}" ${u ? `src="${u}"` : `data-art="${kind}:${k}"`} alt="${esc(alt)}" draggable="false">`;
+    return `<img class="${kind}" ${u ? `src="${u}"` : `data-art="${kind}:${k}"`} alt="${esc(alt)}" decoding="sync" draggable="false">`;
   };
   const penSize = (n) => Math.min(18.5, 176 / n.length);
   // Four ways to letter a state's name
@@ -1014,8 +1667,15 @@
     }
     const L = n.length > 9 && W.length > 1 ? W : [n],
       f = Math.min(L.length > 1 ? 8.7 : 13.5, ((w - 2) / Math.max(...L.map((t) => t.length))) * 0.93);
+    return `<h3 class="cut" style="left:${x}cqw;top:${y}cqw;font-size:${f.toFixed(2)}cqw" aria-label="${esc(n)}">${letters(L, k)}</h3>`;
+  }
+  // Letters cut from old postcards, maps and signs
+  function letters(L, k) {
     let i = 0;
-    return `<h3 class="cut" style="left:${x}cqw;top:${y}cqw;font-size:${f.toFixed(2)}cqw" aria-label="${esc(n)}">${L.map((t) => `<span aria-hidden="true">${[...t].map((c) => (c == ' ' ? '<b class="sp"></b>' : ((s) => `<b class="k${s % 7}" style="rotate:${rnd(k + i + 'c', 5).toFixed(1)}deg;translate:0 ${rnd(k + i++ + 'd', 0.06).toFixed(3)}em;background-position:${s % 90}% ${s % 70}%">${s % 4 == 1 && s % 7 != 2 ? c.toLowerCase() : c}</b>`)(hash(k + c + i)))).join('')}</span>`).join('')}</h3>`;
+    return L.map(
+      (t) =>
+        `<span aria-hidden="true">${[...t].map((c) => (c == ' ' ? '<b class="sp"></b>' : ((s) => `<b class="k${s % 7}" style="--n:${i};rotate:${rnd(k + i + 'c', 5).toFixed(1)}deg;translate:0 ${rnd(k + i++ + 'd', 0.06).toFixed(3)}em;background-position:${s % 90}% ${s % 70}%">${s % 4 == 1 && s % 7 != 2 && !/[A-Z]/.test(c) ? c.toLowerCase() : c}</b>`)(((h) => (/[A-Z]/.test(c) && h % 7 == 6 ? h + 4 : h))(hash(k + c + i))))).join('')}</span>`,
+    ).join('');
   }
   function note(t, x, y, w, h, typed, r = 0) {
     if (!t) return '';
@@ -1141,14 +1801,14 @@
         f = Math.min(nm[1] ? 13.6 : 27, (104 / Math.max(3, ...nm.map((t) => t.length))) * 1.28);
       h =
         `<div class="gilt" style="top:${S.photo ? (nm[1] ? 11.5 : 14) : nm[1] ? 28 : 34}cqw"><h3 style="font-size:${f.toFixed(1)}cqw">${nm.map(esc).join('<br>')}</h3></div>` +
-        (S.photo ? `<div class="inset"><img src="${esc(S.photo)}" alt=""></div>` : '') +
+        (S.photo ? `<div class="inset"><img src="${esc(S.photo)}" alt="" decoding="sync"></div>` : '') +
         `<p class="gilt" style="top:${S.photo ? 101 : 72}cqw">${esc(span() || (own() ? 'Our travels' : ''))}</p>`;
     } else if (L.k == 'map') c = ' road';
     else if (L.k == 'title') {
       const nm = halves(S.name),
         z = Math.min(nm[1] ? 15.5 : 26, 150 / Math.max(5, ...nm.map((t) => t.length)));
       h =
-        `<p class="hand" style="left:8cqw;top:${nm[1] ? 6 : 9}cqw;font-size:${nm[1] ? 7.6 : 9}cqw;rotate:-2deg">Photo album</p>${nm.map((t, i) => `<h3 class="hand" style="left:8cqw;top:${((nm[1] ? 13.5 : 17) + i * z * 0.98).toFixed(1)}cqw;width:86cqw;font-size:${z.toFixed(1)}cqw;rotate:-2.5deg">${esc(t)}</h3>`).join('')}<div class="ul" style="left:9cqw;top:${((nm[1] ? 14 : 18) + nm.length * z).toFixed(1)}cqw;width:62cqw">${doodle('line')}</div>${n ? note(`${n} ${n == 1 ? 'state' : 'states'} so far.${50 - n ? ` ${50 - n} to go.` : ' That’s all of them.'}`, S.photo ? 5 : 16, S.photo ? 98 : 58, S.photo ? 60 : 68, 20, true, -2) : ''}` +
+        `<p class="hand" style="left:8cqw;top:${nm[1] ? 6 : 9}cqw;font-size:${nm[1] ? 7.6 : 9}cqw;rotate:-2deg">Photo album</p>${nm.map((t, i) => `<h3 class="hand" style="left:8cqw;top:${((nm[1] ? 13.5 : 17) + i * z * 0.98).toFixed(1)}cqw;width:86cqw;font-size:${z.toFixed(1)}cqw;rotate:-2.5deg">${esc(t)}</h3>`).join('')}<div class="ul" style="left:9cqw;top:${((nm[1] ? 14 : 18) + nm.length * z).toFixed(1)}cqw;width:62cqw">${doodle('line')}</div>${n ? note(`${n} ${n == 1 ? 'state' : 'states'} so far.${50 - n ? ` ${50 - n} to go.` : ' That’s all of them.'}`, S.photo ? 5 : 16, S.photo ? 104 : 58, S.photo ? 60 : 68, S.photo ? 18 : 20, true, -2) : ''}` +
         (S.photo
           ? `<div class="print" style="${box(32, 50, 58, 53)};--r:3deg;--q:-5deg;cursor:auto"><span class="face instant"><img src="${esc(S.photo)}" alt="" style="left:2.6cqw;top:2.6cqw;width:52.8cqw;height:41.8cqw"></span><img class="tp" src="tex/tape0.webp" alt=""></div>`
           : '');
@@ -1197,11 +1857,12 @@
     }
   }
   const pair = (i) => (small() ? page(i) : page(i, true) + page(i + 1));
-  const closed = () => leaves[small() ? at : at + 1] && leaves[small() ? at : at + 1].k == 'cover';
-  function bars() {
-    const w = small() ? 1 : 2,
+  const closed = (i = at) => leaves[small() ? i : i + 1] && leaves[small() ? i : i + 1].k == 'cover';
+  function bars(at_ = at) {
+    const at = at_,
+      w = small() ? 1 : 2,
       n = leaves.length,
-      c = closed(),
+      c = closed(at),
       b = $('next');
     $('prev').disabled = at <= 0;
     b.disabled = at + w >= n;
@@ -1210,13 +1871,75 @@
     $('prev').hidden = c;
     $('at').hidden = c;
     $('takeRow').hidden = deco || !Object.keys(S.states).length;
+    $('riff').hidden = leaves.length < 5;
     const f = small() ? 1 : 2;
     $('at').textContent = w == 1 ? `Page ${at} of ${n - 1}` : `Pages ${at - 1} and ${at} of ${n - 2}`;
     $('deco').textContent = deco ? 'Done decorating' : 'Decorate';
     $('deco').setAttribute('aria-pressed', deco);
     $('book').classList.toggle('shut', c);
   }
+  /* Every page is drawn once and then only moved. The pages before and after the open ones already lie underneath, drawn and waiting,
+   so turning one is nothing more than sliding a finished picture about. Each lies in its own .spot, with its two shadows on top */
+  const built = new Map();
+  let soon = 0;
+  function need(i) {
+    if (i < 0 || i >= leaves.length) return null;
+    let el = built.get(i);
+    if (el) return el;
+    const left = !small() && i % 2 == 0;
+    el = document.createElement('div');
+    el.className = 'spot' + (left ? ' l' : '') + (leaves[i].k == 'cover' ? ' cover' : '');
+    el.innerHTML = page(i, left) + (leaves[i].gap ? '' : '<u class="cast"></u><u class="bend"></u>');
+    hydrate(el);
+    el.inert = true;
+    built.set(i, el);
+    $('under').append(el);
+    return el;
+  }
+  // Says which pages lie open, and puts the others out of sight under them
+  function arrange() {
+    const w = small() ? 1 : 2;
+    for (const [i, el] of built) {
+      const on = i >= at && i < at + w,
+        over = leaves[at + (w == 2 && i % 2 ? 1 : 0)];
+      if (i < at - w || i >= at + w * 3) {
+        el.remove();
+        built.delete(i);
+        continue;
+      }
+      el.inert = !on;
+      el.classList.toggle('on', on);
+      el.classList.toggle('faint', !on && (leaves[i].k == 'cover' || !over || !!over.gap));
+    }
+  }
+  const idle = (f) =>
+      window.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 40),
+    unidle = (n) => (window.cancelIdleCallback ? cancelIdleCallback(n) : clearTimeout(n));
+  // Draws the neighbors one at a time, whenever there's nothing better to do
+  function ahead() {
+    unidle(soon);
+    const w = small() ? 1 : 2,
+      mid = leaf ? (leaf.go ? leaf.to : leaf.old) : at,
+      next = () => {
+        if (leaf && !leaf.run) {
+          soon = idle(next);
+          return;
+        }
+        for (const i of [...Array(w * 2).keys()]
+          .map((n) => mid + w + n)
+          .concat(w == 2 ? [mid - 1, mid - 2] : [mid - 1]))
+          if (leaves[i] && !built.has(i)) {
+            need(i);
+            arrange();
+            if (leaf) leaf.dress();
+            soon = idle(next);
+            return;
+          }
+      };
+    soon = idle(next);
+  }
   function book() {
+    if (leaf) leaf.drop();
     plan();
     const w = small() ? 1 : 2,
       n = leaves.length;
@@ -1226,11 +1949,18 @@
     B.dataset.paper = S.paper || 'black';
     B.classList.toggle('deco', deco);
     B.classList.toggle('fade', S.fade !== false);
-    const l = $('leaf');
-    if (l) l.remove();
-    $('under').innerHTML = pair(at);
-    hydrate($('under'));
+    for (const l of B.querySelectorAll('#leaf')) l.remove();
+    built.clear();
+    $('under').innerHTML = '';
+    for (let i = at; i < at + w; i++) need(i);
+    arrange();
     bars();
+    fetchArt();
+    ahead();
+    if (deco) tray();
+  }
+  function fetchArt() {
+    const w = small() ? 1 : 2;
     for (const L of leaves.slice(at + w, at + w * 3)) {
       (L.pics || []).forEach(Store.large);
       if (L.s && !L.j) {
@@ -1238,54 +1968,317 @@
         if (((L.o || 0) + (S.mix[L.k] || 0)) % 4 == 0) art('card', L.s);
       }
     }
-    if (deco) tray();
   }
-  let turning = null;
-  async function turn(d) {
+  /* Turning a page. The same sheet of paper answers to a button, a key, or a finger.
+   Two pages side by side: it swings half a circle about the spine. One page (phones): it lifts off to the left. */
+  let leaf = null;
+  function lift(d) {
     const w = small() ? 1 : 2,
       to = at + d * w;
-    if (turning) {
-      turning.finish();
-      await turning.done;
+    if (to < 0 || to >= leaves.length) return null;
+    if (sel) {
+      sel = null;
+      book();
     }
-    if (to < 0 || to >= leaves.length) return;
-    sel = null;
     target = null;
-    const old = at;
-    at = to;
-    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return book();
-    const leaf = document.createElement('div');
-    leaf.id = 'leaf';
-    let from, end;
-    if (w == 1) {
-      leaf.innerHTML = page(d > 0 ? old : to);
-      $('under').innerHTML = page(d > 0 ? to : old);
-      [from, end] = d > 0 ? [0, -118] : [-118, 0];
-    } else {
-      $('under').innerHTML = d > 0 ? page(old, true) + page(to + 1) : page(to, true) + page(old + 1);
-      leaf.innerHTML = d > 0 ? page(old + 1) + page(to, true) : page(to + 1) + page(old, true);
-      [from, end] = d > 0 ? [0, -180] : [-180, 0];
+    const old = at,
+      low = Math.min(old, to),
+      hard = leaves[low + w - 1].k == 'cover',
+      far = w == 1 ? (hard ? 118 : 98) : 180,
+      B = $('book');
+    let L = null;
+    // R lies on the right and swings over, K is its back; uL and uR are what it uncovers
+    const R = need(low + w - 1),
+      K = w == 2 ? need(low + 2) : null,
+      uL = w == 2 ? need(low) : null,
+      uR = need(low + w * 2 - 1),
+      parts = [],
+      all = [R, K, uL, uR].filter(Boolean);
+    const dress = () => {
+      for (const e of all) e.classList.remove('on', 'faint', 'fly', 'lie');
+      for (const e of [uL, uR]) if (e) e.classList.add('lie');
+      for (const e of [R, K]) if (e) e.classList.add(hard ? 'faint' : 'fly');
+    };
+    dress();
+    const round = (t) => Math.sin(Math.min(1, (t * far) / 180) * Math.PI);
+    for (const e of [uL, uR])
+      if (e && e.children[1])
+        parts.push([e.querySelector('.cast'), (t) => ({ opacity: (round(t) * 0.25).toFixed(3) })]);
+    if (hard) {
+      L = Motion.board(
+        page(low + w - 1),
+        w == 1 ? page(0, true, { k: 'map' }) : page(low + 2, true),
+        far,
+        w == 1,
+      );
+      B.append(L.el);
+      hydrate(L.el);
+      parts.push(...L.parts);
     }
-    $('book').append(leaf);
-    hydrate($('book'));
-    bars();
-    const big = leaves[Math.min(old, to) + w - 1].k == 'cover';
-    const a = leaf.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${end}deg)` }], {
-      duration: w == 1 ? (big ? 620 : 440) : big ? 950 : 700,
-      easing: 'cubic-bezier(.45,.05,.25,1)',
-      fill: 'forwards',
-    });
-    let fin;
-    const done = new Promise((r) => (fin = r));
-    turning = { finish: () => a.finish(), done };
-    try {
-      await a.finished;
-    } catch {}
-    turning = null;
-    book();
-    fin();
+    // The page tips a little as it comes over, so one corner leads, and it darkens as it turns from the light
+    else {
+      const tip = (t) => (Math.sin(t * Math.PI) * 2.4).toFixed(3),
+        dim = (t) => (round(t) ** 2 * 0.3).toFixed(3),
+        roll = (t) => round(t).toFixed(3);
+      parts.push([R, (t) => ({ transform: `rotateY(${(-far * t).toFixed(3)}deg) skewY(${tip(t)}deg)` })]);
+      if (K)
+        parts.push([
+          K,
+          (t) => ({ transform: `rotateY(${(180 - 180 * t).toFixed(3)}deg) skewY(-${tip(t)}deg)` }),
+        ]);
+      for (const e of [R, K])
+        if (e)
+          parts.push(
+            [e.querySelector('.cast'), (t) => ({ opacity: dim(t) })],
+            [e.querySelector('.bend'), (t) => ({ opacity: roll(t) })],
+          );
+    }
+    const shutNow = w == 2 && leaves[low + 1].k == 'cover';
+    if (shutNow) parts.push([B, (t) => ({ translate: `${(-25 * (1 - t)).toFixed(2)}% 0` })]);
+    B.classList.add('turning');
+    B.classList.toggle('hard', hard);
+    // t is how far the page is from lying on the right: 0 flat right, 1 fully turned
+    const o = {
+      d,
+      w,
+      far,
+      to,
+      old,
+      hard,
+      dress,
+      t: d > 0 ? 0 : 1,
+      go: true,
+      set(t) {
+        if (o.gone) return;
+        o.t = t = Motion.clamp(t, 0, 1);
+        for (const [e, f] of parts) Object.assign(e.style, f(t));
+      },
+      // The whole turn is worked out beforehand and handed to the browser, which plays it even while the page is busy with something else
+      land(go, v = 0, quick = 0) {
+        if (leaf != o) return;
+        const end = d > 0 == go ? 1 : 0,
+          rest = !v && (o.t == 0 || o.t == 1);
+        bars(go ? to : old);
+        o.go = go;
+        const [ts, ms] =
+          rest && o.t != end
+            ? Motion.eased(o.t, end, quick ? quick * 1000 : hard ? 1250 : 820)
+            : Motion.sprung({ x: o.t, v, to: end, quick: quick || (hard ? 0.95 : 0.62) });
+        o.run = parts.map(([e, f]) =>
+          e.animate(
+            ts.map((t) => f(Motion.clamp(t, 0, 1))),
+            { duration: ms, fill: 'forwards' },
+          ),
+        );
+        o.run[0].onfinish = () => {
+          if (leaf != o) return;
+          o.now();
+          press();
+          if (o.after) o.after();
+        };
+        ahead();
+      },
+      drop() {
+        leaf = null;
+        o.gone = true;
+        for (const a of o.run || []) {
+          a.onfinish = null;
+          a.cancel();
+        }
+        o.run = null;
+        if (L) L.el.remove();
+        for (const [e] of parts) for (const k of ['transform', 'opacity', 'translate']) e.style[k] = '';
+        for (const e of all) e.classList.remove('fly', 'lie');
+        at = o.go ? to : old;
+        B.classList.remove('turning', 'hard');
+      },
+      now() {
+        if (leaf != o) return;
+        o.drop();
+        arrange();
+        bars();
+        fetchArt();
+        ahead();
+        if (deco) tray();
+      },
+    };
+    o.set(o.t);
+    return o;
+  }
+  let handled = false,
+    flipping = 0;
+  function turn(d) {
+    handled = true;
+    if (leaf && leaf.scrub) {
+      const o = leaf;
+      o.scrub = false;
+      return o.land(d > 0 == o.d > 0);
+    }
+    if (leaf) leaf.now();
+    if (Motion.calm()) {
+      const w = small() ? 1 : 2,
+        to = at + d * w;
+      if (to < 0 || to >= leaves.length) return;
+      sel = null;
+      target = null;
+      at = to;
+      for (let i = at; i < at + w; i++) need(i);
+      arrange();
+      bars();
+      fetchArt();
+      ahead();
+      for (const e of $('under').querySelectorAll('.on'))
+        e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
+      return;
+    }
+    const o = lift(d);
+    if (!o) return nudge(d);
+    leaf = o;
+    o.land(true);
+  }
+  /* Until someone takes hold of the album, scrolling opens it: the cover swings over as the book comes up the screen, and closes on the way back */
+  let aim = 0,
+    chasing = 0;
+  function scrollOpen(top, h) {
+    if (handled || deco || flipping || Motion.calm() || !leaves.length) return;
+    const w = small() ? 1 : 2,
+      from = Math.min(h * 0.5, h - $('book').offsetHeight * 0.55);
+    aim = Motion.clamp((from - top) / (h * 0.34), 0, 1);
+    if (at > w || (leaf && !leaf.scrub)) return;
+    if (!leaf) {
+      if (aim == (at ? 1 : 0)) return;
+      const o = lift(at ? -1 : 1);
+      if (!o) return;
+      o.scrub = true;
+      o.go = false;
+      leaf = o;
+    }
+    if (!chasing) chasing = requestAnimationFrame(chase);
+  }
+  function chase(n) {
+    const o = leaf;
+    chasing = 0;
+    if (!o || !o.scrub) {
+      chase.t = 0;
+      return;
+    }
+    const dt = Math.min(40, n - (chase.t || n - 16));
+    chase.t = n;
+    const gap = aim - o.t,
+      most = (dt / 1000) * 1.5;
+    let t = o.t + Motion.clamp(gap * (1 - Math.exp(-dt / 110)), -most, most);
+    const there = Math.abs(aim - t) < 0.003;
+    if (there) t = aim;
+    o.set(t);
+    o.go = t > 0.5 == o.d > 0;
+    if (there && (aim == 0 || aim == 1)) {
+      chase.t = 0;
+      o.now();
+      return;
+    }
+    if (!there) chasing = requestAnimationFrame(chase);
+    else chase.t = 0;
+  }
+  // Runs through the whole album like a flip book. Any touch stops it
+  function flipThrough() {
+    if (flipping) return flipStop();
+    handled = true;
+    if (leaf) leaf.now();
+    const w = small() ? 1 : 2;
+    if (at + w >= leaves.length) {
+      at = 0;
+      book();
+    }
+    flipping = performance.now();
+    $('riff').textContent = 'Stop';
+    const step = async () => {
+      const run = flipping;
+      await Promise.race([
+        Promise.all(
+          leaves
+            .slice(at + w, at + w * 2)
+            .filter((L) => L.s && !L.j)
+            .flatMap((L) => [art('stamp', L.s), ((L.o || 0) + (S.mix[L.k] || 0)) % 4 ? 0 : art('card', L.s)]),
+        ),
+        new Promise((r) => setTimeout(r, 700)),
+      ]);
+      if (!flipping || run != flipping || leaf) return;
+      const o = lift(1);
+      if (!o) return flipStop();
+      leaf = o;
+      o.after = () => {
+        o.after = null;
+        if (flipping) setTimeout(step, at <= w ? 260 : 30);
+      };
+      o.land(true, 0, at > w ? 0.36 : 0.9);
+    };
+    step();
+  }
+  function flipStop() {
+    if (!flipping) return;
+    flipping = 0;
+    $('riff').textContent = 'Flip through';
+  }
+  $('riff').onclick = (e) => {
+    e.stopPropagation();
+    flipThrough();
+  };
+  for (const t of ['pointerdown', 'keydown'])
+    addEventListener(
+      t,
+      (e) => {
+        if (flipping && !(e.target.closest && e.target.closest('#riff'))) flipStop();
+      },
+      true,
+    );
+  // The first time a page is reached, its stamp is pressed down
+  // It is a copy that moves, so the page itself never has to be drawn again
+  const pressed = new Set();
+  function press() {
+    if (flipping || Motion.calm()) return;
+    for (const p of $('under').querySelectorAll('.on>.page')) {
+      const L = leaves[+p.dataset.i],
+        st = p.querySelector('.stampbox');
+      if (!L || !st || pressed.has(L.k)) continue;
+      pressed.add(L.k);
+      const c = st.cloneNode(true);
+      c.style.zIndex = 21;
+      c.setAttribute('aria-hidden', 'true');
+      st.style.visibility = 'hidden';
+      p.append(c);
+      c.animate(
+        [
+          { transform: 'none' },
+          { transform: 'scale(1.55) rotate(-7deg)', offset: 0.45, easing: 'cubic-bezier(.6,0,.9,.4)' },
+          { transform: 'scale(.9)', offset: 0.68 },
+          { transform: 'scale(1.04)', offset: 0.82 },
+          { transform: 'none' },
+        ],
+        { duration: 460, delay: 60, easing: 'cubic-bezier(.2,.7,.4,1)' },
+      ).onfinish = () => {
+        st.style.visibility = '';
+        c.remove();
+      };
+    }
+  }
+  // At either end the book gives a little, and comes back
+  function nudge(d) {
+    const B = $('book');
+    if (!Motion.calm())
+      Motion.spring({
+        x: 0,
+        v: -d * 260,
+        to: 0,
+        quick: 0.4,
+        soft: 0.7,
+        rest: 0.2,
+        step: (x) => (B.style.transform = `translateX(${x.toFixed(1)}px)`),
+        done: () => (B.style.transform = ''),
+      });
   }
   function goTo(k) {
+    handled = true;
+    if (leaf) leaf.now();
     plan();
     const i = leaves.findIndex((l) => l.k == k);
     if (i >= 0) at = i;
@@ -1314,25 +2307,83 @@
     const b = $('book').querySelector('[aria-pressed=true]');
     if (b) b.focus({ preventScroll: true });
   };
-  let sx = null;
-  $('book').addEventListener('pointerdown', (e) => {
-    sx = deco ? null : [e.clientX, e.clientY, Date.now()];
-  });
-  let swiped = 0;
-  $('book').addEventListener('pointerup', (e) => {
-    if (!sx) return;
-    const x = e.clientX - sx[0],
-      y = e.clientY - sx[1];
-    sx = null;
-    if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.6) {
-      swiped = Date.now();
-      turn(x < 0 ? 1 : -1);
-    }
-  });
-  $('book').addEventListener('pointercancel', () => (sx = null));
+  {
+    let g = null;
+    Motion.drag($('book'), {
+      can: () => !deco,
+      start(dir, e) {
+        handled = true;
+        if (Motion.calm()) {
+          g = { calm: true };
+          return;
+        }
+        const R = $('book').getBoundingClientRect();
+        if (leaf) leaf.now();
+        const d = dir < 0 ? 1 : -1,
+          o = lift(d);
+        if (!o) {
+          g = { end: true };
+          return;
+        }
+        leaf = o;
+        const W = R.width / o.w,
+          spine = o.w == 1 ? R.left : R.left + W;
+        // How far from the spine the finger took hold of the paper. That spot stays under the finger.
+        const hold = Motion.clamp(Math.abs(e.clientX - spine), W * 0.4, W);
+        g = { o, W, hold };
+      },
+      move(dx) {
+        if (g.calm) return;
+        if (g.end) {
+          $('book').style.transform = `translateX(${Motion.rubber(dx, 260).toFixed(1)}px)`;
+          return;
+        }
+        const { o, W, hold } = g,
+          far = o.far;
+        let deg;
+        if (o.d > 0) deg = (Math.acos(Motion.clamp((hold + dx) / hold, -1, 1)) * 180) / Math.PI;
+        else if (o.w == 2) deg = 180 - (Math.acos(Motion.clamp((hold - dx) / hold, -1, 1)) * 180) / Math.PI;
+        else {
+          const e = Motion.clamp((dx * 1.25) / W, 0, 1);
+          deg = far - (far - 90) * Math.min(1, dx / 26) - (dx > 26 ? 90 - (Math.acos(e) * 180) / Math.PI : 0);
+          if (dx < 0) deg = far;
+        }
+        const t = Motion.clamp(deg / far, 0, 1);
+        o.set(t);
+        g.dx = dx;
+      },
+      end(dx, v, off) {
+        const q = g;
+        g = null;
+        if (q.calm) {
+          if (!off && Math.abs(dx) > 30) turn(dx < 0 ? 1 : -1);
+          return;
+        }
+        if (q.end) {
+          const x = Motion.rubber(dx, 260);
+          Motion.spring({
+            x,
+            v: v * 0.3,
+            to: 0,
+            quick: 0.4,
+            soft: 0.85,
+            rest: 0.2,
+            step: (x) => ($('book').style.transform = `translateX(${x.toFixed(1)}px)`),
+            done: () => ($('book').style.transform = ''),
+          });
+          return;
+        }
+        // Where the page would end up if let go at this speed
+        const { o, W } = q,
+          way = -o.d,
+          far = (dx * way + v * way * 0.16) / W,
+          go = !off && v * way > -120 && (far > 0.32 || v * way > 420);
+        o.land(go, Motion.clamp(-v / (W * o.w * 0.9), -7, 7));
+      },
+    });
+  }
   $('book').addEventListener('dragstart', (e) => e.preventDefault());
   $('book').addEventListener('click', (e) => {
-    if (Date.now() - swiped < 350) return;
     const f = e.target.closest('[data-fill]');
     if (f) return open(f.dataset.fill);
     if (e.target.closest('.cover') && !deco) return turn(1);
@@ -1361,14 +2412,61 @@
     await refresh(k);
   }
   // A photo up close
+  // Every photo in the album, in order, so a swipe goes from one to the next and on to the next state
+  let V = null;
   async function look(k, n) {
-    const v = S.states[k],
-      p = v.pics[n];
-    $('bigPic').src = await Store.large(p);
-    $('bigPic').alt = `${STATES[k].n}, photo ${n + 1}`;
+    V = { list: leaves.flatMap((L) => (L.pics || []).map((p, q) => ({ k: L.s, n: L.i + q, p }))) };
+    V.i = Math.max(
+      0,
+      V.list.findIndex((x) => x.k == k && x.n == n),
+    );
+    V.run = null;
+    $('reel').innerHTML = '<div class="slide"></div><div class="slide"></div><div class="slide"></div>';
+    $('big').style.cssText = '';
+    $('big').showModal();
+    layer(true);
+    $('reel').focus({ preventScroll: true });
+    await show();
+  }
+  const slides = () => [...$('reel').children],
+    slideTo = (x) => {
+      V.x = x;
+      slides().forEach(
+        (el, j) => (el.style.transform = `translate3d(${(x + (j - 1) * (V.w + 24)).toFixed(1)}px,0,0)`),
+      );
+    };
+  async function show() {
+    const run = (V.show = {}),
+      { list, i } = V,
+      at = list[i];
+    if (!at) return $('big').close();
+    V.w = $('reel').clientWidth;
+    slideTo(0);
+    const { k, n, p } = at,
+      v = S.states[k];
+    slides().forEach((el, j) => {
+      const x = list[i + j - 1];
+      if (!x) {
+        el.replaceChildren();
+        return;
+      }
+      const id = x.k + x.n;
+      if (el.dataset.id == id && el.firstChild) return;
+      el.dataset.id = id;
+      const im = new Image();
+      im.alt = `${STATES[x.k].n}, photo ${x.n + 1}`;
+      im.draggable = false;
+      im.src = x.p.src || Store.peek(x.p) || '';
+      el.replaceChildren(im);
+      Store.large(x.p).then((u) => {
+        if (u && el.dataset.id == id) im.src = u;
+      });
+    });
+    $('bigWhere').innerHTML = `<b>${esc(STATES[k].n)}</b>${v.when ? ` <span>${esc(v.when)}</span>` : ''}`;
+    $('bigPrev').disabled = !i;
+    $('bigNext').disabled = i >= list.length - 1;
     $('bigRow').innerHTML =
       `<button class="sign" id="bigShut">Close</button>${own() ? `<button class="link" id="bigAdj">Adjust photo</button>${p != first(v) ? '<button class="link" id="bigMap">Use it on the map</button>' : ''}<button class="link" id="bigOff">Remove photo</button>` : ''}`;
-    $('big').showModal();
     $('bigShut').onclick = () => $('big').close();
     if (!own()) return;
     $('bigAdj').onclick = () => {
@@ -1395,8 +2493,122 @@
       });
     };
   }
+  // Going on by one: the row of three slides along, then becomes the next three
+  function flick(d, v = 0) {
+    if (V.run) {
+      V.run.stop();
+      V.run = null;
+      arrive(V.to);
+    }
+    const there = V.list[V.i + d];
+    if (!there) {
+      Motion.spring({ x: V.x || 0, v: v * 0.2, to: 0, quick: 0.36, soft: 0.8, rest: 0.3, step: slideTo });
+      return;
+    }
+    if (Motion.calm()) {
+      V.i += d;
+      slides().forEach((e) => (e.dataset.id = ''));
+      return void show();
+    }
+    V.to = d;
+    V.run = Motion.spring({
+      x: V.x || 0,
+      v,
+      to: -d * (V.w + 24),
+      quick: 0.4,
+      rest: 0.5,
+      step: slideTo,
+      done() {
+        V.run = null;
+        arrive(d);
+      },
+    });
+  }
+  function arrive(d) {
+    V.i += d;
+    const r = $('reel');
+    if (d > 0) r.append(r.firstElementChild);
+    else r.prepend(r.lastElementChild);
+    show();
+  }
+  $('bigPrev').onclick = () => flick(-1);
+  $('bigNext').onclick = () => flick(1);
+  $('bigPrev').innerHTML = icon('back');
+  $('bigNext').innerHTML = icon('next');
+  $('big').addEventListener('keydown', (e) => {
+    if (e.key == 'ArrowLeft' || e.key == 'ArrowRight') {
+      e.preventDefault();
+      flick(e.key == 'ArrowRight' ? 1 : -1);
+    }
+  });
+  Motion.drag($('reel'), {
+    start() {
+      if (V.run) {
+        V.run.stop();
+        V.run = null;
+        arrive(V.to);
+      }
+    },
+    move(d) {
+      slideTo(V.list[V.i - Math.sign(d)] ? d : Motion.rubber(d, 160));
+    },
+    end(d, v, off) {
+      const go =
+        !off &&
+        (Math.abs(d + v * 0.16) > Math.min(V.w * 0.33, 190) || Math.abs(v) > 380) &&
+        Math.sign(v || d) == Math.sign(d);
+      if (go) flick(d < 0 ? 1 : -1, v);
+      else Motion.spring({ x: V.x, v: v * 0.3, to: 0, quick: 0.36, rest: 0.3, step: slideTo });
+    },
+  });
+  Motion.drag($('reel'), {
+    axis: 'y',
+    can: (d) => d > 0,
+    start() {},
+    move(d) {
+      const y = Math.max(0, d);
+      $('big').style.transform =
+        `translateY(${y.toFixed(1)}px) scale(${(1 - Math.min(0.14, y / 2400)).toFixed(4)})`;
+      $('big').style.setProperty('--dim', (1 - Math.min(0.75, y / 420)).toFixed(3));
+    },
+    end(d, v, off) {
+      const b = $('big'),
+        back = () => {
+          b.style.transform = '';
+          b.style.removeProperty('--dim');
+        };
+      if (!off && (d + v * 0.18 > 150 || v > 700)) {
+        b.animate(
+          [
+            { transform: b.style.transform, opacity: 1 },
+            { transform: `translateY(${innerHeight * 0.7}px) scale(.8)`, opacity: 0 },
+          ],
+          { duration: 200, easing: 'ease-in' },
+        )
+          .finished.catch(() => {})
+          .then(() => {
+            b.close();
+            back();
+          });
+      } else
+        Motion.spring({
+          x: Math.max(0, d),
+          v,
+          to: 0,
+          quick: 0.36,
+          rest: 0.3,
+          step(y) {
+            b.style.transform = `translateY(${y.toFixed(1)}px)`;
+          },
+          done: back,
+        });
+    },
+  });
   $('big').addEventListener('click', (e) => {
     if (e.target == $('big')) $('big').close();
+  });
+  $('big').addEventListener('close', () => {
+    if (!cur && !mode) layer(false);
   });
 
   // Adjusting: the photo moves behind a window, which is the state's outline or the photo's own frame
@@ -1957,7 +3169,7 @@
     };
     b.setPointerCapture(e.pointerId);
     pg.style.overflow = 'visible';
-    pg.style.zIndex = 9;
+    pg.parentNode.style.zIndex = 9;
     tray();
   });
   $('book').addEventListener('pointermove', (e) => {
@@ -2557,11 +3769,46 @@
 
   // Open what they made last time, converting maps saved by the first versions of this page
   async function start() {
+    const m = await Store.loadMap(),
+      calm = Motion.calm();
+    if (!m || !m.states) {
+      intro = !calm;
+      draw();
+      side();
+      book();
+      if (calm) return;
+      document.documentElement.classList.add('arrive');
+      const l = sorted(),
+        t0 = performance.now();
+      let shown = -1;
+      const n = l.length,
+        count = (t) => {
+          if (own()) return;
+          const c = Math.min(n, Math.floor((t - t0 - 250) / 42));
+          if (c != shown && c >= 0) {
+            shown = c;
+            $('count').textContent = `Sample map: ${c} of 50 states, ${span()}`;
+          }
+          if (c < n) requestAnimationFrame(count);
+          else $('count').textContent = 'Sample map: ' + tally();
+        };
+      requestAnimationFrame(count);
+      setTimeout(() => {
+        intro = false;
+        document.documentElement.classList.remove('arrive');
+      }, 2600);
+      let touched = false;
+      lane.addEventListener('pointerdown', () => (touched = true), { once: true });
+      once(drive, 0.5, () =>
+        setTimeout(() => {
+          if (!touched && lane.scrollLeft < 4) driveTo(1);
+        }, 1200),
+      );
+      return;
+    }
     draw();
     side();
     book();
-    const m = await Store.loadMap();
-    if (!m || !m.states) return;
     for (const v of Object.values(m.states)) {
       if (!v.pics) {
         v.pics = [];
@@ -2598,5 +3845,63 @@
     await refresh();
     if (cutOff) say('Some photos didn’t finish adding last time. Please add those again.');
   }
+  /* Once per visit: the sample map fills in the order it was driven, and the car pulls up to the first stop */
+  for (const h of document.querySelectorAll('[data-cut]')) {
+    h.setAttribute('aria-label', h.textContent);
+    h.classList.add('cut');
+    h.innerHTML = letters(h.textContent.split(' '), h.textContent);
+  }
+  const once = (el, part, f) => {
+    const o = new IntersectionObserver(
+      (l) => {
+        if (l.some((e) => e.isIntersecting)) {
+          o.disconnect();
+          f();
+        }
+      },
+      { threshold: part },
+    );
+    o.observe(el);
+  };
+  if (!Motion.calm()) {
+    for (const h of document.querySelectorAll('[data-cut]')) {
+      h.classList.add('wait');
+      once(h, 0.6, () => {
+        h.classList.remove('wait');
+        h.classList.add('paste');
+      });
+    }
+  }
+  {
+    const b = $('less');
+    const show = () => {
+      const on = Motion.still;
+      b.setAttribute('aria-pressed', !!on);
+      b.textContent = on ? 'Turn movement back on' : 'Less movement';
+      document.documentElement.classList.toggle('calm', !!on);
+      if (on) {
+        rolled = 0;
+        $('car').style.translate = '';
+      }
+      follow();
+    };
+    b.onclick = () => {
+      Motion.still = !Motion.still;
+      try {
+        localStorage.setItem('still', Motion.still ? '1' : '');
+      } catch {}
+      show();
+    };
+    show();
+  }
+  $('fire').onclick = () => {
+    const out = $('fire').dataset.out == '1';
+    $('fire').dataset.out = out ? '' : '1';
+    $('fire').textContent = out ? 'Put out the fire' : 'Light the fire';
+    for (const x of $('camp').querySelectorAll('img,source')) {
+      const a = x.tagName == 'IMG' ? 'src' : 'srcset';
+      x.setAttribute(a, x.getAttribute(a).split('#')[0] + (out ? '' : '#out'));
+    }
+  };
   start();
 }

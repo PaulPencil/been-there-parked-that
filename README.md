@@ -15,6 +15,8 @@ Name your album, add photos from your trips, and every state you've been to fill
 
 <p><img src="https://been-there-parked-that.paulio.workers.dev/readme/steps-3.webp" width="100%" alt="How it works. An album page with three taped-in pictures of the site. Name your album and pick your colors. Add photos and slide each one into its state. Watch the map fill up."></p>
 
+Swipe the little car along the road under the map to visit each stop, and turn the album's pages with a finger. The album opens by itself as you scroll to it.
+
 Add a whole trip at once if you like. Photos that remember where they were taken go to the right state by themselves, and the site asks about the ones that don't.
 
 <p><img src="https://been-there-parked-that.paulio.workers.dev/readme/drive-forest.svg" width="100%" alt=""></p>
@@ -67,6 +69,8 @@ Plain HTML, CSS and JavaScript. No framework, no server code, nothing to install
 | --- | --- |
 | [`index.html`](site/index.html) | The page and its styles |
 | [`app.js`](site/app.js) | The map, the album, the stickers and the photo adjuster |
+| [`motion.js`](site/motion.js) | Swipes, springs and the turning cover, in one small file with no library |
+| [`road.js`](site/road.js) | The road under the map: scenery, billboards and the car |
 | [`look.js`](site/look.js) | Colors, the glass map, and the picture of the map you save |
 | [`store.js`](site/store.js) | Shrinks photos, reads their date and place, saves them in IndexedDB, makes backups |
 | [`enc.js`](site/enc.js) | A worker that packs photos beside the page, so it stays smooth |
