@@ -29,7 +29,7 @@ The pages lay themselves out around the shape of each photo. If you want to fuss
 
 <p><img src="https://been-there-parked-that.paulio.workers.dev/readme/cards-2.webp" width="100%" alt="Greetings from New York, Arizona and Utah postcards, above a row of engraved state stamps."></p>
 
-The postcards and stamps are printed from your own pictures. Every state you visit gets a stamp.
+The postcards and stamps are printed from your own pictures. Every state you visit gets a stamp. Save one, or all of them on a single sheet, to send or print.
 
 <p><img src="https://been-there-parked-that.paulio.workers.dev/readme/drive-mountains.svg" width="100%" alt=""></p>
 
@@ -76,6 +76,7 @@ Plain HTML, CSS and JavaScript. No framework, no server code, nothing to install
 | [`look.js`](site/look.js) | Colors, the glass map, and the picture of the map you save |
 | [`store.js`](site/store.js) | Shrinks photos, reads their date and place, saves them in IndexedDB, makes backups |
 | [`enc.js`](site/enc.js) | A worker that packs photos beside the page, so it stays smooth |
+| [`draw.js`](site/draw.js) | A worker that draws those postcards and stamps in the background |
 | [`art.js`](site/art.js) | Draws the large-letter postcards and engraved stamps on a canvas |
 | [`press.js`](site/press.js) | Turns album pages into pictures and writes the PDF, with no library |
 | [`site.js`](site/site.js), [`sw.js`](site/sw.js) | Home Screen help and working offline |
@@ -103,7 +104,7 @@ The free plan is enough. If your address is different, change the `og:image` lin
 <details>
 <summary><b>Before you push a change</b></summary>
 
-Change the version name (`parked-...`) in `site/sw.js`. Phones keep a copy of the site so it works offline, and the new name tells them to fetch the new one. If you add a file, add it to the list on the same line.
+Change the version name (`parked-...`) in `site/sw.js`. Phones keep a copy of the site so it works offline, and the new name tells them to fetch the new one. If you add a file the site needs, add it to the list on the same line.
 
 </details>
 

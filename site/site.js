@@ -2,6 +2,7 @@
 // Safari, and every browser on an iPhone, packs pictures faster on the page itself
 if (!(/AppleWebKit/.test(navigator.userAgent) && !/Chrom(e|ium)\//.test(navigator.userAgent)))
   window.ENC = '/enc.js';
+window.DRAW = '/draw.js';
 {
   const $ = (i) => document.getElementById(i),
     ua = navigator.userAgent,
@@ -65,12 +66,16 @@ if (!(/AppleWebKit/.test(navigator.userAgent) && !/Chrom(e|ium)\//.test(navigato
   if ('serviceWorker' in navigator) {
     const born = Date.now();
     let done = false;
-    navigator.serviceWorker
-      .register('sw.js')
-      .then((r) => {
-        if (r.waiting && navigator.serviceWorker.controller) r.waiting.postMessage('now');
-      })
-      .catch(() => {});
+    const keep = () =>
+      navigator.serviceWorker
+        .register('sw.js')
+        .then((r) => {
+          if (r.waiting && navigator.serviceWorker.controller) r.waiting.postMessage('now');
+        })
+        .catch(() => {});
+    // On a first visit the offline copy waits until the page is up
+    if (navigator.serviceWorker.controller || document.readyState == 'complete') keep();
+    else addEventListener('load', () => setTimeout(keep, 1500));
     const had = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (had && !done && Date.now() - born < 4000) {

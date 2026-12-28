@@ -5,21 +5,26 @@ const INK = ['#9c3527', '#1f4e73', '#2f5f3b', '#a06a12', '#5c3a63', '#17605e', '
     return INK[(i * 1 + ((i / 7) | 0) * 1) % 7];
   };
 const Art = (() => {
-  const done = new Map(),
-    busy = new Map();
+  // The same drawing runs on the page or in a helper beside it (draw.js), which has no document
+  const aside = typeof document == 'undefined',
+    type = aside ? self.fonts : document.fonts;
   const canvas = (w, h) => {
-    const c = document.createElement('canvas');
+    const c = aside ? new OffscreenCanvas(w, h) : document.createElement('canvas');
     c.width = w;
     c.height = h;
     return [c, c.getContext('2d', { willReadFrequently: true })];
   };
   const load = (u) =>
-    new Promise((r) => {
-      const i = new Image();
-      i.onload = () => r(i);
-      i.onerror = () => r(null);
-      i.src = u;
-    });
+    typeof u != 'string'
+      ? u instanceof Blob
+        ? createImageBitmap(u)
+        : Promise.resolve(u)
+      : new Promise((r) => {
+          const i = new Image();
+          i.onload = () => r(i);
+          i.onerror = () => r(null);
+          i.src = u;
+        });
   const cover = (g, im, x, y, w, h, f = 0.45) => {
     const s = Math.max(w / im.width, h / im.height),
       W = w / s,
@@ -31,7 +36,8 @@ const Art = (() => {
     return s / 2147483647;
   };
   const seed = (t) => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1;
-  const out = (c, type, q) => new Promise((r) => c.toBlob((b) => r(URL.createObjectURL(b)), type, q));
+  const out = (c, type, quality) =>
+    aside ? c.convertToBlob({ type, quality }) : new Promise((r) => c.toBlob(r, type, quality));
   const TINTS = [
     ['#1d5d7e', '#f3d488', '#d9572f'],
     ['#a33b22', '#f5dfa6', '#1f5f6b'],
@@ -40,17 +46,20 @@ const Art = (() => {
     ['#b5611b', '#f8e3b1', '#23566f'],
     ['#5b3a69', '#f3cf98', '#2b6a66'],
   ];
-  async function postcard(k, urls) {
+  // z draws it larger, for saving: 2 is sharp enough to print at postcard size
+  async function postcard(k, urls, z = 1) {
     const W = 960,
       H = 612,
-      [c, g] = canvas(W, H),
+      sized = () => {
+        const [c, g] = canvas(W * z, H * z);
+        g.scale(z, z);
+        return [c, g];
+      },
+      [c, g] = sized(),
       name = STATES[k].n.toUpperCase(),
       r = rnd(seed(k)),
       [a, b, d] = TINTS[(Object.keys(STATES).indexOf(k) * 5 + 1) % TINTS.length];
-    await Promise.all([
-      document.fonts.load('100px Bowlby', name),
-      document.fonts.load('100px Yellowtail', 'Greetings from'),
-    ]);
+    await Promise.all([type.load('100px Bowlby', name), type.load('100px Yellowtail', 'Greetings from')]);
     const ims = (await Promise.all(urls.map(load))).filter(Boolean);
     g.fillStyle = '#f3ecd9';
     g.fillRect(0, 0, W, H);
@@ -143,7 +152,7 @@ const Art = (() => {
         G.strokeStyle = '#fbf3df';
         G.strokeText(ch, 0, 0);
       });
-      const [mc, mg] = canvas(W, H);
+      const [mc, mg] = sized();
       mg.font = '100px Bowlby';
       mg.fillStyle = '#fff';
       each(mg, (G, ch) => G.fillText(ch, 0, 0));
@@ -152,15 +161,15 @@ const Art = (() => {
         mg.fillStyle = d;
         mg.fillRect(0, 0, W, H);
       } else {
-        const [pc, pg] = canvas(W, H),
+        const [pc, pg] = sized(),
           y0 = base - lh + 8;
         if (ims.length < 3) cover(pg, ims[li % ims.length], cells[0][1] - 6, y0, wide + 12, lh + 14);
         else
           cells.forEach((q, i) => cover(pg, ims[(count + i) % ims.length], q[1] - 1, y0, q[5] + 2, lh + 14));
         mg.filter = 'saturate(1.35) contrast(1.08)';
-        mg.drawImage(pc, 0, 0);
+        mg.drawImage(pc, 0, 0, W, H);
       }
-      g.drawImage(mc, 0, 0);
+      g.drawImage(mc, 0, 0, W, H);
       each(g, (G, ch) => {
         G.lineWidth = 1.8;
         G.strokeStyle = '#2a1a12';
@@ -183,22 +192,22 @@ const Art = (() => {
     g.restore();
     g.restore();
     // linen weave, ink dots and age
-    const D = g.getImageData(0, 0, W, H),
+    const D = g.getImageData(0, 0, W * z, H * z),
       p = D.data;
-    for (let y = 0, i = 0; y < H; y++)
-      for (let x = 0; x < W; x++, i += 4) {
-        const t = (x % 4 < 2 != y % 4 < 2 ? -7 : 5) + (r() - 0.5) * 13;
+    for (let y = 0, i = 0; y < H * z; y++)
+      for (let x = 0; x < W * z; x++, i += 4) {
+        const t = ((x / z) % 4 < 2 != (y / z) % 4 < 2 ? -7 : 5) + (r() - 0.5) * 13;
         p[i] = p[i] * 0.96 + 9 + t;
         p[i + 1] = p[i + 1] * 0.94 + 9 + t;
         p[i + 2] = p[i + 2] * 0.87 + 11 + t;
       }
     g.putImageData(D, 0, 0);
-    return out(c, 'image/jpeg', 0.84);
+    return out(c, 'image/jpeg', z > 1 ? 0.92 : 0.84);
   }
-  async function stamp(k, url, year) {
+  async function stamp(k, url, year, m = 1) {
     const W = 320,
       H = 384,
-      [c, g] = canvas(W, H),
+      [c, g] = canvas(W * m, H * m),
       ink = inkOf(k),
       I = [1, 3, 5].map((i) => parseInt(ink.slice(i, i + 2), 16)),
       P = [250, 244, 226],
@@ -206,12 +215,11 @@ const Art = (() => {
       Y = 30,
       w = W - 60,
       h = 236;
-    await Promise.all([
-      document.fonts.load('40px Bowlby', k),
-      document.fonts.load('700 20px "National Park"', STATES[k].n),
-    ]);
+    await Promise.all([type.load('40px Bowlby', k), type.load('700 20px "National Park"', STATES[k].n)]);
     const im = url && (await load(url)),
-      [pc, pg] = canvas(w, h);
+      [pc, pg] = canvas(w * m, h * m);
+    g.scale(m, m);
+    pg.scale(m, m);
     if (im) cover(pg, im, 0, 0, w, h);
     else {
       pg.fillStyle = '#8a8a8a';
@@ -223,9 +231,9 @@ const Art = (() => {
       pg.fillStyle = '#fff';
       pg.fill(new Path2D(STATES[k].d));
     }
-    const D = pg.getImageData(0, 0, w, h),
+    const D = pg.getImageData(0, 0, w * m, h * m),
       p = D.data,
-      L = new Float32Array(w * h),
+      L = new Float32Array(w * m * h * m),
       hist = new Uint32Array(256);
     for (let i = 0; i < L.length; i++) {
       const v = p[i * 4] * 0.3 + p[i * 4 + 1] * 0.59 + p[i * 4 + 2] * 0.11;
@@ -238,12 +246,14 @@ const Art = (() => {
     while (lo < 254 && (s += hist[lo]) < L.length * 0.02) lo++;
     s = 0;
     while (hi > lo + 1 && (s += hist[hi]) < L.length * 0.03) hi--;
-    for (let y = 0, i = 0; y < h; y++)
-      for (let x = 0; x < w; x++, i++) {
-        const v = Math.max(0, Math.min(1, (L[i] - lo) / (hi - lo))),
-          q = Math.cos((y + 1.6 * Math.sin(x / 21) + (v < 0.42 ? 0 : 0)) * 1.57),
+    for (let q = 0, i = 0; q < h * m; q++)
+      for (let u = 0; u < w * m; u++, i++) {
+        const x = u / m,
+          y = q / m,
+          v = Math.max(0, Math.min(1, (L[i] - lo) / (hi - lo))),
+          e = Math.cos((y + 1.6 * Math.sin(x / 21)) * 1.57),
           t = v < 0.35 ? Math.cos((x - y) * 1.2) * 0.12 : 0,
-          a = Math.max(0, Math.min(1, (1 - v) * 1.12 - 0.04 + q * 0.24 * (1 - Math.abs(v - 0.5)) + t));
+          a = Math.max(0, Math.min(1, (1 - v) * 1.12 - 0.04 + e * 0.24 * (1 - Math.abs(v - 0.5)) + t));
         for (let j = 0; j < 3; j++) p[i * 4 + j] = P[j] + (I[j] - P[j]) * a;
         p[i * 4 + 3] = 255;
       }
@@ -255,7 +265,7 @@ const Art = (() => {
     g.fillRect(20, 20, W - 40, H - 40);
     g.fillStyle = '#faf4e2';
     g.fillRect(25, 25, W - 50, H - 50);
-    g.drawImage(pc, X, Y);
+    g.drawImage(pc, X, Y, w, h);
     g.fillStyle = ink;
     g.fillRect(X, Y + h + 4, w, H - Y * 2 - h - 4);
     g.fillStyle = '#faf4e2';
@@ -285,24 +295,157 @@ const Art = (() => {
     g.fill();
     return out(c, 'image/png');
   }
-  // Each picture is made once, one after another so page turns stay smooth
-  let line = Promise.resolve();
-  const make = (id, f) => {
-    if (done.has(id)) return Promise.resolve(done.get(id));
-    if (busy.has(id)) return busy.get(id);
-    const p = (line = line.then(async () => {
-      const u = await f().catch(() => '');
-      if (u) done.set(id, u);
-      busy.delete(id);
-      if (done.size > 150) {
+  const draw = (kind, k, pics, year, z) =>
+    kind == 'card' ? postcard(k, pics, z) : stamp(k, pics[0], year, z);
+  if (aside) return { draw };
+
+  // Finished pictures are kept on the device too, so each is drawn only once ever. Change the name when the drawing changes
+  const BOX = 'made-1',
+    box = self.caches ? caches.open(BOX).catch(() => null) : Promise.resolve(null),
+    name = (id) => '/' + BOX + '/' + encodeURIComponent(id);
+  const kept = async (id) => {
+    try {
+      const r = await (await box).match(name(id));
+      return r && (await r.blob());
+    } catch {}
+  };
+  const keep = async (id, b) => {
+    try {
+      await (await box).put(name(id), new Response(b, { headers: { 'Content-Type': b.type } }));
+    } catch {}
+  };
+  // Throws out every picture that isn't on this list
+  const tidy = async (use) => {
+    for (const l of [later])
+      for (const j of l.splice(0))
+        if (use.has(j.id)) l.push(j);
+        else {
+          busy.delete(j.id);
+          j.go('');
+        }
+    for (const [id, u] of [...done])
+      if (!use.has(id) && !id.endsWith('~')) {
+        done.delete(id);
+        URL.revokeObjectURL(u);
+      }
+    try {
+      const b = await box,
+        ok = new Set([...use].map((id) => new URL(name(id), location.origin).pathname));
+      for (const q of await b.keys()) if (!ok.has(new URL(q.url).pathname)) await b.delete(q);
+    } catch {}
+  };
+
+  // One helper does the drawing. Without it the page draws by itself, and waits while someone is swiping
+  let hand,
+    n = 0;
+  const asked = new Map(),
+    quit = () => {
+      if (hand) hand.terminate();
+      hand = null;
+      for (const f of asked.values()) f(null);
+      asked.clear();
+    };
+  const helper = () => {
+    if (hand === undefined) {
+      hand = null;
+      if (self.DRAW && self.OffscreenCanvas && self.createImageBitmap)
+        try {
+          hand = new Worker(self.DRAW);
+          hand.onmessage = (e) => {
+            const f = asked.get(e.data[0]);
+            asked.delete(e.data[0]);
+            if (f) f(e.data[1]);
+          };
+          hand.onerror = quit;
+        } catch {}
+    }
+    return hand;
+  };
+  async function make1(j) {
+    const pics = (await j.pics()).filter(Boolean);
+    if (helper()) {
+      const send = await Promise.all(
+          pics.map(async (p) => {
+            if (typeof p != 'string') return p;
+            const im = await load(p);
+            return im && createImageBitmap(im);
+          }),
+        ),
+        m = ++n,
+        b = await new Promise((ok) => {
+          const t = setTimeout(quit, 20000);
+          asked.set(m, (v) => {
+            clearTimeout(t);
+            ok(v);
+          });
+          try {
+            hand.postMessage([m, j.kind, j.k, send.filter(Boolean), j.year]);
+          } catch {
+            asked.delete(m);
+            clearTimeout(t);
+            ok(null);
+          }
+        });
+      if (b) return b;
+    }
+    for (let i = 0; i < 20 && !j.now && api.busy(); i++) await new Promise((r) => setTimeout(r, 80));
+    return draw(j.kind, j.k, pics, j.year);
+  }
+
+  // What's on screen goes first; the rest is drawn ahead, one after another
+  const done = new Map(),
+    busy = new Map(),
+    now = [],
+    later = [];
+  let going = false;
+  async function work() {
+    if (going) return;
+    going = true;
+    let j;
+    while ((j = now.shift() || later.shift())) {
+      let b = await kept(j.id);
+      if (!b) {
+        b = await make1(j).catch(() => null);
+        if (b) keep(j.id, b);
+      }
+      const u = b ? URL.createObjectURL(b) : '';
+      if (u) done.set(j.id, u);
+      busy.delete(j.id);
+      j.go(u);
+      if (done.size > 220) {
         const [k, v] = done.entries().next().value;
         done.delete(k);
         URL.revokeObjectURL(v);
       }
-      return u;
-    }));
-    busy.set(id, p);
-    return p;
+    }
+    going = false;
+  }
+  function make(id, kind, k, pics, year, ahead) {
+    if (done.has(id)) return Promise.resolve(done.get(id));
+    let j = busy.get(id);
+    if (j) {
+      const i = ahead ? -1 : later.indexOf(j);
+      if (i >= 0) {
+        later.splice(i, 1);
+        j.now = true;
+        now.push(j);
+      }
+      return j.p;
+    }
+    j = { id, kind, k, pics, year, now: !ahead };
+    j.p = new Promise((r) => (j.go = r));
+    busy.set(id, j);
+    (ahead ? later : now).push(j);
+    work();
+    return j.p;
+  }
+  const api = {
+    peek: (id) => done.get(id) || '',
+    make,
+    draw,
+    tidy,
+    aside: () => !!helper(),
+    busy: () => false,
   };
-  return { peek: (id) => done.get(id) || '', make, postcard, stamp };
+  return api;
 })();

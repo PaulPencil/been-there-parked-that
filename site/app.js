@@ -85,7 +85,11 @@
       (SAMPLE.states[k] = {
         when: w || '',
         what: n || '',
-        pics: (p || (PHOTOS[k] ? [k] : [])).map((q) => ({ src: PHOTOS[q][0], a: PHOTOS[q][1] })),
+        pics: (p || (PHOTOS[k] ? [k] : [])).map((q, i) => ({
+          src: PHOTOS[q][0],
+          a: PHOTOS[q][1],
+          ...(i ? {} : { sm: `small/${q}.webp` }),
+        })),
         t,
       }),
   );
@@ -158,29 +162,55 @@
       glass = d.look == 'glass',
       held = $('map').contains(document.activeElement) && document.activeElement.dataset.k;
     dress(d);
-    $('map').innerHTML =
-      '<g id="mapg">' +
-      Object.entries(STATES)
-        .filter(([k]) => !S.states[k])
-        .map(
-          ([k, m]) =>
-            `<path class="base" data-k="${k}" d="${m.d}" tabindex="0" role="button" aria-label="Add ${m.n}"/>`,
-        )
-        .join('') +
-      sorted()
-        .map(([k, v], i) => {
-          const m = STATES[k],
-            [x, y, X, Y] = m.b,
-            u = Store.small(onMap(first(v)));
-          return `<g data-k="${k}" class="${k == fresh ? 'new ' : ''}${k == cur ? 'cur' : ''}" style="--n:${intro ? i : 0}" tabindex="0" role="button" aria-label="${m.n}">${intro || k == fresh ? `<path class="base" d="${m.d}"/>` : ''}<g class="pic">${u ? `<clipPath id="c${k}"><path d="${m.d}"/></clipPath><image href="${esc(u)}" x="${x}" y="${y}" width="${X - x}" height="${Y - y}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>` : `<path class="flat" d="${m.d}"/>${m.a > 2500 ? `<text x="${m.c[0]}" y="${m.c[1] + 7}">${k}</text>` : ''}`}${glass && u ? `<path class="gloss" d="${m.d}"/>` : ''}<path class="edge" d="${m.d}"/></g></g>`;
-        })
-        .join('') +
-      '</g>';
-    peek();
-    if (held) {
-      const b = $('map').querySelector(`[data-k=${held}]`);
-      if (b) b.focus({ preventScroll: true });
+    // Choosing a state only marks it. The map itself is drawn again when something on it has changed
+    const line = sorted(),
+      same = (o ? 'm' : 's') + glass + line.map(([k, v]) => k + Store.small(onMap(first(v)))).join();
+    if (same != draw.last || fresh) {
+      draw.last = same;
+      $('map').innerHTML =
+        '<g id="mapg">' +
+        Object.entries(STATES)
+          .filter(([k]) => !S.states[k])
+          .map(
+            ([k, m]) =>
+              `<path class="base" data-k="${k}" d="${m.d}" tabindex="0" role="button" aria-label="Add ${m.n}"/>`,
+          )
+          .join('') +
+        line
+          .map(([k, v], i) => {
+            const m = STATES[k],
+              [x, y, X, Y] = m.b,
+              u = Store.small(onMap(first(v)));
+            return `<g data-k="${k}" class="${k == fresh ? 'new ' : ''}" style="--n:${intro ? i : 0}" tabindex="0" role="button" aria-label="${m.n}">${intro || k == fresh ? `<path class="base" d="${m.d}"/>` : ''}<g class="pic">${u ? `<clipPath id="c${k}"><path d="${m.d}"/></clipPath><image href="${esc(u)}" x="${x}" y="${y}" width="${X - x}" height="${Y - y}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>` : `<path class="flat" d="${m.d}"/>${m.a > 2500 ? `<text x="${m.c[0]}" y="${m.c[1] + 7}">${k}</text>` : ''}`}${glass && u ? `<path class="gloss" d="${m.d}"/>` : ''}<path class="edge" d="${m.d}"/></g></g>`;
+          })
+          .join('') +
+        '</g>';
+      if (held) {
+        const b = $('map').querySelector(`[data-k=${held}]`);
+        if (b) b.focus({ preventScroll: true });
+      }
     }
+    for (const g of $('map').querySelectorAll('g[data-k]')) {
+      g.classList.toggle('cur', g.dataset.k == cur);
+      if (g.dataset.k != fresh) g.classList.remove('new');
+    }
+    // The outline of the picked state lies on top of the whole map, so its neighbors can't cover it
+    let ring = $('ring');
+    if (!ring) {
+      ring = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      ring.id = 'ring';
+      $('mapg').append(ring);
+    }
+    const on = cur && S.states[cur] ? STATES[cur].d : '';
+    if (ring.getAttribute('d') != on) {
+      ring.setAttribute('d', on);
+      ring.classList.remove('go');
+      if (on) {
+        ring.getBoundingClientRect();
+        ring.classList.add('go');
+      }
+    }
+    peek();
     $('title').textContent = o ? S.name : 'Been there, parked that';
     $('head').classList.toggle('site', !o);
     $('count').textContent = (o ? '' : 'Sample map: ') + tally();
@@ -283,9 +313,8 @@
     const w = wide(),
       x = lane.scrollLeft,
       i = Motion.clamp(Math.round(x / w), 0, stops().length - 1),
-      el = stops()[i],
-      k = el.dataset.at,
       d = x - driven;
+    let k = stops()[i].dataset.at;
     driven = x;
     farAway();
     for (const q of $('car').querySelectorAll('.wheel'))
@@ -296,65 +325,81 @@
       clearTimeout(still);
       still = setTimeout(() => drive.classList.remove('moving', 'back'), 260);
     }
-    if (here != k) {
-      here = k;
-      for (const s of stops()) s.classList.toggle('here', s == el);
-      hop(STATES[k] ? k : '');
+    if (bound) {
+      if (k != bound || Math.abs(x - i * w) > 3) k = bound;
+      else free();
     }
+    if (here != k) reach(k, !bound);
     const [a, b] = drive.querySelectorAll('.go');
     a.disabled = x < w * 0.5;
     b.disabled = x > w * (stops().length - 1.5);
   }
-  // The pin on the map jumps to the stop you're at
+  // Where the car is headed when it was sent somewhere. The pin and the sign go there at once and ignore the stops it passes
+  let bound = '',
+    lost = 0;
+  const free = () => {
+    bound = '';
+    clearTimeout(lost);
+  };
+  for (const t of ['pointerdown', 'wheel', 'touchstart']) lane.addEventListener(t, free, { passive: true });
+  let settle = 0;
+  function reach(k, wait) {
+    here = k;
+    for (const s of stops()) s.classList.toggle('here', s.dataset.at == k);
+    clearTimeout(settle);
+    const go = () => hop(STATES[k] ? k : '');
+    if (wait && $('hop').dataset.k !== undefined) settle = setTimeout(go, 170);
+    else go();
+  }
+  // The pin on the map is set down on the stop you're at: lifted off one state, put down on the next, never dragged across the map
   function hop(k) {
     const h = $('hop'),
       was = h.dataset.k;
     h.dataset.k = k;
     h.hidden = !k;
-    if (!k) return;
+    if (!k || was == k) return;
     const [x, y] = STATES[k].c;
     h.style.left = x / 9.75 + '%';
     h.style.top = y / 6.1 + '%';
-    if (!was || Motion.calm() || was == k) return;
-    const b = $('mapbox').getBoundingClientRect(),
-      [u, v] = STATES[was].c,
-      dx = ((u - x) / 975) * b.width,
-      dy = ((v - y) / 610) * b.height,
-      up = Math.min(46, 14 + Math.hypot(dx, dy) * 0.22);
+    if (Motion.calm()) return;
     h.getAnimations().forEach((a) => a.cancel());
     h.animate(
       [
-        { transform: `translate(${dx}px,${dy}px)`, easing: 'cubic-bezier(.2,.6,.4,1)' },
-        { transform: `translate(${dx / 2}px,${dy / 2 - up}px)`, easing: 'cubic-bezier(.6,0,.8,.5)' },
-        { transform: 'none', offset: 0.86 },
-        { transform: 'scale(1.12,.86)', offset: 0.93 },
-        { transform: 'none' },
+        { transform: 'translateY(-12px)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
       ],
-      { duration: 430 },
+      { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' },
     );
   }
-  // Postcards and stamps from the trip. Each is printed only when it is about to be seen
-  let printer = null,
-    moved = 0,
-    wait = 0;
-  const due = new Set(),
-    print1 = () => {
-      clearTimeout(wait);
-      if (!due.size) return;
-      const quiet = performance.now() - moved;
-      if (quiet < 160) {
-        wait = setTimeout(print1, 170 - quiet);
-        return;
-      }
-      const b = due.values().next().value;
-      due.delete(b);
-      if (b.isConnected) hydrate(b);
-      wait = setTimeout(print1, 40);
-    };
+  // Postcards and stamps from the trip. They are put in well before anyone gets there: the whole row, not only the ones in view.
+  // Pictures of the person's own trip are drawn ahead too, and whatever is swiped into view jumps the line
+  let moved = 0,
+    nigh = null,
+    edge = null,
+    soonKeep = 0;
+  Art.busy = () => performance.now() - moved < 160;
+  const pour = (b, ahead) => {
+    for (const im of b.querySelectorAll('img[data-art]:not([src])')) {
+      const [a, k] = im.dataset.art.split(':');
+      art(a, k, ahead).then((u) => {
+        if (u) im.src = u;
+      });
+    }
+  };
   function keeps(l, fresh) {
-    const got = l.filter(([k, v]) => v.pics.length);
-    $('keeps').hidden = !got.length;
-    if (printer) printer.disconnect();
+    const got = l.filter(([k, v]) => v.pics.length),
+      K = $('keeps');
+    K.hidden = !got.length;
+    for (const o of [nigh, edge]) if (o) o.disconnect();
+    clearTimeout(soonKeep);
+    const all = () => {
+      for (const b of K.querySelectorAll('.it')) pour(b, true);
+    };
+    if (own())
+      soonKeep = setTimeout(() => {
+        Art.tidy(new Set(Object.keys(S.states).flatMap((k) => [artId('card', k), artId('stamp', k)])));
+        if (Art.aside()) all();
+      }, 2500);
     if (!got.length) return;
     for (const [id, kind, amt] of [
       ['cardRail', 'card', 2.2],
@@ -362,31 +407,46 @@
     ]) {
       const r = $(id),
         list = kind == 'card' ? got : [...got].reverse(),
-        x = r.scrollLeft;
+        x = r.scrollLeft,
+        pic = (kind, k, alt) =>
+          `<img class="${kind}" data-art="${kind}:${k}" alt="" decoding="sync" fetchpriority="low" draggable="false">`;
       r.classList.toggle('few', list.length < 4);
       r.firstElementChild.innerHTML = list
         .map(([k, v]) => {
           const tilt = `--r:${rnd(k + kind, amt).toFixed(1)}deg`,
             n = STATES[k].n;
           return kind == 'stamp'
-            ? `<button class="it" data-k="${k}" style="${tilt}" aria-label="${esc(n)}, see it in the album">${artImg(kind, k)}</button>`
-            : `<div class="it pc" data-k="${k}" style="${tilt}"><button class="flip" aria-pressed="false" aria-label="Postcard from ${esc(n)}. Turn it over"><span class="faces"><span class="front">${artImg('card', k)}</span><span class="rear"><span class="said">${esc(v.what || 'Wish you were here.')}</span><span class="to"><i></i><i></i></span><b>${esc(n)}</b><em>${esc(v.when || '')}</em>${artImg('stamp', k)}</span></span></button><button class="link open" hidden>See it in the album</button></div>`;
+            ? `<button class="it" data-k="${k}" style="${tilt}" aria-label="${esc(n)}, see it in the album">${pic(kind, k)}</button>`
+            : `<div class="it pc" data-k="${k}" style="${tilt}"><button class="flip" aria-pressed="false" aria-label="Postcard from ${esc(n)}. Turn it over"><span class="faces"><span class="front">${pic('card', k)}</span><span class="rear"><span class="said">${esc(v.what || 'Wish you were here.')}</span><span class="to"><i></i><i></i></span><b>${esc(n)}</b><em>${esc(v.when || '')}</em>${pic('stamp', k)}</span></span></button><button class="link open" hidden>See it in the album</button></div>`;
         })
         .join('');
       r.scrollLeft = fresh ? 0 : x;
     }
-    printer = new IntersectionObserver(
+    poured = () => {
+      poured = null;
+      nigh = new IntersectionObserver(
+        (es) => {
+          if (es.some((e) => e.isIntersecting)) {
+            nigh.disconnect();
+            all();
+          }
+        },
+        { rootMargin: '1600px 0px' },
+      );
+      nigh.observe(K);
+    };
+    if (landed) poured();
+    edge = new IntersectionObserver(
       (es) => {
         for (const e of es)
           if (e.isIntersecting) {
-            printer.unobserve(e.target);
-            due.add(e.target);
+            edge.unobserve(e.target);
+            pour(e.target);
           }
-        print1();
       },
-      { rootMargin: '300px 260px' },
+      { rootMargin: '200px 0px' },
     );
-    for (const b of $('keeps').querySelectorAll('.belt .it')) printer.observe(b);
+    for (const b of K.querySelectorAll('.it')) edge.observe(b);
   }
   for (const r of [$('cardRail'), $('stampRail')]) {
     r.addEventListener('click', (e) => {
@@ -515,9 +575,24 @@
     { passive: true },
   );
   addEventListener('resize', () => follow());
-  const driveTo = (i, smooth = true) =>
-      lane.scrollTo({ left: i * wide(), behavior: smooth && !Motion.calm() ? 'smooth' : 'auto' }),
-    pull = (d) => driveTo(Math.round(lane.scrollLeft / wide()) + d);
+  const driveTo = (i, smooth = true) => {
+      i = Motion.clamp(i, 0, stops().length - 1);
+      const k = stops()[i].dataset.at;
+      free();
+      if (smooth && Math.abs(lane.scrollLeft - i * wide()) > 3) {
+        bound = k;
+        lost = setTimeout(() => {
+          free();
+          seen();
+        }, 2500);
+        if (here != k) reach(k);
+      }
+      lane.scrollTo({ left: i * wide(), behavior: smooth && !Motion.calm() ? 'smooth' : 'auto' });
+    },
+    pull = (d) => {
+      const i = bound ? [...stops()].findIndex((s) => s.dataset.at == bound) : -1;
+      driveTo((i < 0 ? Math.round(lane.scrollLeft / wide()) : i) + d);
+    };
   const parkAt = (k) => {
     const i = [...stops()].findIndex((s) => s.dataset.at == k);
     if (i >= 0) driveTo(i);
@@ -626,7 +701,7 @@
         m = STATES[cur],
         line = sorted().map((q) => q[0]),
         pos = line.indexOf(cur),
-        u = Store.small(o ? onMap(first(v)) : first(v)),
+        u = o ? Store.small(onMap(first(v))) : first(v)?.src || '',
         n = v.pics.length,
         hopTo = (k, t, no, ic) =>
           `<button class="round" data-hop="${k || ''}"${k ? '' : ' disabled'} aria-label="${k ? t + STATES[k].n : no}">${icon(ic)}</button>`;
@@ -637,7 +712,7 @@
               ? `<div><p id="topTip"><b>Which photo goes on the map?</b> ${n == 2 ? 'Both' : 'All ' + n} are in the album.</p><div id="tops" role="group" aria-labelledby="topTip">${v.pics.map((p, i) => `<button data-top="${esc(p.id)}" aria-pressed="${p == first(v)}" aria-label="Photo ${i + 1}"><img data-id="${esc(p.id)}" alt=""></button>`).join('')}</div></div>`
               : '')
           : u
-            ? `<img id="photo" src="${esc(u)}" alt="" draggable="false">`
+            ? `<img id="photo" src="${esc(u)}" alt="" draggable="false" style="aspect-ratio:${first(v).a || 1.5};background:url(${esc(first(v).sm || '')}) center/cover">`
             : '') + (o ? pick(n, n ? 'Add more photos' : 'Add photos', 1) : '');
       // While someone is typing, only the photos are redrawn
       if (
@@ -649,14 +724,16 @@
         el.querySelector('#media').innerHTML = media;
       else
         el.innerHTML =
-          `<div id="card"><div class="along">${hopTo(line[pos - 1], 'Back to ', 'This is the first stop', 'back')}<div><h2>${m.n}</h2>${o || !v.when ? `<p class="when">Stop ${pos + 1} of ${line.length}</p>` : `<p class="when">${esc(v.when)}</p>`}</div>${hopTo(line[pos + 1], 'On to ', 'This is the last stop', 'next')}</div><div id="media">${media}</div>` +
+          `<div id="card" class="notice"><div class="along">${hopTo(line[pos - 1], 'Back to ', 'This is the first stop', 'back')}<div><h2>${m.n}</h2>${o || !v.when ? `<p class="when">Stop ${pos + 1} of ${line.length}</p>` : `<p class="when">${esc(v.when)}</p>`}</div>${hopTo(line[pos + 1], 'On to ', 'This is the last stop', 'next')}</div><div id="media">${media}</div>` +
           (o
             ? `<label>When<input type="text" id="when" maxlength="30" autocomplete="off" value="${esc(v.when)}" placeholder="July 2024"></label><label>What happened<input type="text" id="what" maxlength="110" autocomplete="off" value="${esc(v.what)}" placeholder="We forgot the can opener"></label><div class="row"><button class="sign" id="ok">Done</button>${n ? '<button class="link" id="see">See it in the album</button>' : ''}<button class="link" id="off">Remove ${m.n}</button></div>`
             : `${v.what ? `<p class="what">${esc(v.what)}</p>` : ''}<div class="row"><button class="sign" id="ok">Close</button>${n ? '<button class="link" id="see">See it in the album</button>' : ''}</div>`) +
           '</div>';
     } else
       el.innerHTML =
-        (S.photo ? `<figure><img src="${esc(S.photo)}" alt="${esc(S.name)}"></figure>` : '') +
+        (S.photo
+          ? `<figure class="notice"><img src="${esc(S.photo)}" alt=""><figcaption><b>${esc(S.name)}</b>${span() ? `<span>${esc(span())}</span>` : ''}</figcaption></figure>`
+          : '') +
         (o
           ? `<div class="row">${S.loose.length ? `<button class="link" id="sort">${S.loose.length == 1 ? '1 photo needs a state' : S.loose.length + ' photos need a state'}</button>` : ''}<button class="link" id="edit">Change name, colors or cover</button></div>`
           : '');
@@ -733,7 +810,7 @@
     mode = '';
     draw();
     side();
-    book();
+    rebook();
   }
   /* On a phone the panel is a sheet of paper you can pull down to put away, or push sideways to go to the next stop */
   const fits = () => {
@@ -815,7 +892,7 @@
           mode = '';
           draw();
           side();
-          book();
+          rebook();
           return;
         }
         Motion.spring({
@@ -925,6 +1002,12 @@
         },
         back: (v) => {
           P.clear = !!v;
+          shoot();
+        },
+        what: (v) => {
+          P.what = v;
+          P.which = '';
+          sayWhich();
           shoot();
         },
       })[w.dataset.seg](g.dataset.v);
@@ -1636,20 +1719,28 @@
           .join()}${own() ? '' : '~'}`
       : `stamp:${k}:${first(v) ? (first(v).id ? Store.vid(onStamp(first(v))) : 's') : ''}:${year(v.when)}${own() ? '' : '~'}`;
   };
-  const art = (kind, k) => {
+  // The sample's come ready-made (make_art.py). A person's own are drawn from their photos, straight from storage where nothing was cropped
+  const madeUp = (kind, k) => (own() ? '' : `art/${k}-${kind}.webp`);
+  const art = (kind, k, ahead) => {
     const v = S.states[k];
     if (!v) return Promise.resolve('');
-    return Art.make(artId(kind, k), async () => {
-      const u = await Promise.all(
-        (kind == 'card' ? v.pics.slice(0, 5) : [first(v)].filter(Boolean)).map((p) =>
-          kind == 'card' ? Store.large(p) : Store.thumb(onStamp(p)),
+    if (!own()) return Promise.resolve(madeUp(kind, k));
+    return Art.make(
+      artId(kind, k),
+      kind,
+      k,
+      () =>
+        Promise.all(
+          kind == 'card'
+            ? v.pics.slice(0, 5).map((p) => Store.raw(p, true))
+            : [first(v)].filter(Boolean).map((p) => Store.raw(onStamp(p))),
         ),
-      );
-      return kind == 'card' ? Art.postcard(k, u.filter(Boolean)) : Art.stamp(k, u[0], year(v.when));
-    });
+      year(v.when),
+      ahead,
+    );
   };
   const artImg = (kind, k, alt = '') => {
-    const u = Art.peek(artId(kind, k));
+    const u = madeUp(kind, k) || Art.peek(artId(kind, k));
     return `<img class="${kind}" ${u ? `src="${u}"` : `data-art="${kind}:${k}"`} alt="${esc(alt)}" decoding="sync" draggable="false">`;
   };
   const penSize = (n) => Math.min(18.5, 176 / n.length);
@@ -1916,8 +2007,22 @@
       window.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 40),
     unidle = (n) => (window.cancelIdleCallback ? cancelIdleCallback(n) : clearTimeout(n));
   // Draws the neighbors one at a time, whenever there's nothing better to do
+  // The map comes first: nothing here starts until the page itself has loaded
+  let landed = false,
+    poured = null;
+  {
+    const go = () =>
+      setTimeout(() => {
+        landed = true;
+        ahead();
+        if (poured) poured();
+      }, 300);
+    if (document.readyState == 'complete') go();
+    else addEventListener('load', go, { once: true });
+  }
   function ahead() {
     unidle(soon);
+    if (!landed) return;
     const w = small() ? 1 : 2,
       mid = leaf ? (leaf.go ? leaf.to : leaf.old) : at,
       next = () => {
@@ -1938,7 +2043,15 @@
       };
     soon = idle(next);
   }
+  // Closing a state leaves the album alone unless something in it changed
+  const inBook = () =>
+      own() +
+      JSON.stringify([S.states, S.deco, S.lay, S.mix, S.paper, S.fade, S.name, S.photo.length, small()]),
+    rebook = () => {
+      if (inBook() != book.has) book();
+    };
   function book() {
+    book.has = inBook();
     if (leaf) leaf.drop();
     plan();
     const w = small() ? 1 : 2,
@@ -1998,6 +2111,10 @@
       for (const e of all) e.classList.remove('on', 'faint', 'fly', 'lie');
       for (const e of [uL, uR]) if (e) e.classList.add('lie');
       for (const e of [R, K]) if (e) e.classList.add(hard ? 'faint' : 'fly');
+      // Beside a closed cover there's nothing for the pages in waiting to hide under
+      if (hard)
+        for (const e of built.values())
+          if (!all.includes(e) && (w == 1 || e.classList.contains('l'))) e.classList.add('faint');
     };
     dress();
     const round = (t) => Math.sin(Math.min(1, (t * far) / 180) * Math.PI);
@@ -3266,6 +3383,18 @@
       }
     };
   let making = 0;
+  const zipped = async (files, n) =>
+    new File(
+      [
+        await Store.zip(
+          (async function* () {
+            for (const f of files) yield [f.name, await f.arrayBuffer()];
+          })(),
+        ),
+      ],
+      `${n} ${today()}.zip`,
+      { type: 'application/zip' },
+    );
   const takeView = (v) => {
     for (const x of ['takePick', 'takeWait', 'takeDone']) $(x).hidden = x != v;
   };
@@ -3334,6 +3463,22 @@
         ];
         c.width = c.height = 1;
         what = 'Your picture is ready.';
+      } else if (kind == 'card' || kind == 'stamp') {
+        const w = kind == 'card' ? 'postcard' : 'stamp',
+          l = kept();
+        files = [];
+        for (const [i, [k]] of l.entries()) {
+          $('takeText').textContent = `Making ${w} ${i + 1} of ${l.length}`;
+          $('takeBar').value = i / l.length;
+          const b = await fresh1(kind, k);
+          if (done()) return;
+          files.push(
+            new File([b], `${name} ${STATES[k].n} ${w}.${kind == 'card' ? 'jpg' : 'png'}`, { type: b.type }),
+          );
+          await new Promise((r) => setTimeout(r));
+        }
+        what = `${files.length} ${w}s are ready.`;
+        if (!canSend(files)) files = [await zipped(files, `${name} ${w}s`)];
       } else {
         const l = sheets(),
           out = [];
@@ -3359,20 +3504,7 @@
               }),
           );
           what = `${files.length} pictures are ready.`;
-          if (!canSend(files) && files.length > 1)
-            files = [
-              new File(
-                [
-                  await Store.zip(
-                    (async function* () {
-                      for (const f of files) yield [f.name, await f.arrayBuffer()];
-                    })(),
-                  ),
-                ],
-                `${name} album pages ${today()}.zip`,
-                { type: 'application/zip' },
-              ),
-            ];
+          if (!canSend(files) && files.length > 1) files = [await zipped(files, `${name} album pages`)];
         }
       }
       if (done()) return;
@@ -3398,7 +3530,7 @@
           say(send ? 'All set.' : 'Saved.');
         } catch (e) {
           if (!e || (e.name != 'AbortError' && e.code != 'declined'))
-            $('takeHow').textContent = 'That didn’t work here. Try “This page” instead, or use a computer.';
+            $('takeHow').textContent = 'That didn’t work here. Try one picture instead, or use a computer.';
         } finally {
           go.disabled = false;
         }
@@ -3408,7 +3540,7 @@
     } catch (e) {
       if (run != making) return;
       $('takeBox').close();
-      say('The album couldn’t be made here. Try again, or use a computer.');
+      say('That couldn’t be made here. Try again, or use a computer.');
     }
   }
   $('takePdf').onclick = () => make('pdf');
@@ -3426,36 +3558,186 @@
     url = '',
     pics = null,
     shot = 0;
-  const P = { style: '', tint: '', clear: false, words: true };
+  const P = { what: 'map', which: '', paper: '', style: '', tint: '', clear: false, words: true };
+  // A postcard or stamp drawn afresh for saving, larger than the ones on the page
+  const kept = () => sorted().filter(([k, v]) => v.pics.length),
+    fresh1 = async (kind, k) => {
+      const v = S.states[k],
+        l = kind == 'card' ? v.pics.slice(0, 5) : [onStamp(first(v))];
+      return Art.draw(
+        kind,
+        k,
+        (await Promise.all(l.map((p) => Store.raw(p, true)))).filter(Boolean),
+        year(v.when),
+        kind == 'card' ? 2 : 3,
+      );
+    };
+  // All of them laid out on one sheet of album paper
+  async function spread(kind) {
+    const l = kept(),
+      n = l.length,
+      a = kind == 'card' ? 960 / 612 : 320 / 384,
+      ims = await Promise.all(l.map(([k]) => art(kind, k).then((u) => u && img(u)))),
+      W = 2000,
+      pad = 90,
+      gap = kind == 'card' ? 0.07 : 0.16;
+    let cols = 1,
+      best = 9;
+    for (let c = 1; c <= n; c++) {
+      const o = Math.abs(Math.log((c * a) / Math.ceil(n / c)));
+      if (o < best) {
+        best = o;
+        cols = c;
+      }
+    }
+    const cell = (W - 2 * pad) / (cols + (cols - 1) * gap),
+      w = Math.min(cell, kind == 'card' ? 1100 : 520),
+      h = w / a,
+      step = w * (1 + gap),
+      down = h + w * gap * (kind == 'card' ? 1.15 : 1),
+      rows = Math.ceil(n / cols),
+      top = P.words ? 330 : pad,
+      H = Math.round(top + rows * down - (down - h) + pad),
+      c = document.createElement('canvas'),
+      g = c.getContext('2d');
+    c.width = W;
+    c.height = H;
+    const [, paper] = PAPERS[P.paper],
+      light = Look.lum(paper) > 0.2,
+      ink = P.clear ? '#23241f' : light ? '#2f2317' : '#f3eee0';
+    if (!P.clear) {
+      g.fillStyle = paper;
+      g.fillRect(0, 0, W, H);
+      const tx = await img('tex/page.webp');
+      if (tx) {
+        g.globalCompositeOperation = 'soft-light';
+        g.drawImage(tx, 0, 0, W, H);
+        g.globalCompositeOperation = 'source-over';
+      }
+    }
+    if (P.words) {
+      const say = `${n} ${kind == 'card' ? (n == 1 ? 'postcard' : 'postcards') : n == 1 ? 'stamp' : 'stamps'}${span() ? ', ' + span() : ''}`;
+      try {
+        await document.fonts.load('150px Grace', S.name + say);
+      } catch {}
+      g.textAlign = 'center';
+      g.lineJoin = 'round';
+      let z = 170;
+      do g.font = `${z}px Grace`;
+      while (g.measureText(S.name).width > W - 2 * pad && (z -= 6) > 60);
+      for (const [s, y, f] of [
+        [S.name, 170, z],
+        [say, 268, 72],
+      ]) {
+        g.font = `${f}px Grace`;
+        if (P.clear) {
+          g.strokeStyle = '#fff';
+          g.lineWidth = 16;
+          g.strokeText(s, W / 2, y);
+        }
+        g.fillStyle = ink;
+        g.fillText(s, W / 2, y);
+      }
+    }
+    ims.forEach((im, i) => {
+      if (!im) return;
+      const r = (i / cols) | 0,
+        inRow = r == rows - 1 ? n - r * cols : cols,
+        x = W / 2 + ((i % cols) - (inRow - 1) / 2) * step,
+        y = top + r * down + h / 2;
+      g.save();
+      g.translate(x, y);
+      g.rotate((rnd(l[i][0] + kind, kind == 'card' ? 1.6 : 3.4) * Math.PI) / 180);
+      g.shadowColor = '#0008';
+      g.shadowBlur = w * 0.03;
+      g.shadowOffsetY = w * 0.012;
+      g.drawImage(im, -w / 2, -h / 2, w, h);
+      g.restore();
+    });
+    return c;
+  }
+  function sayWhich() {
+    const map = P.what == 'map',
+      all = !map && !P.which,
+      sees = map ? P.style != 'sign' : all,
+      l = kept(),
+      w = P.what == 'card' ? 'postcard' : 'stamp';
+    if (!map && $('which').dataset.of != P.what + l.map(([k]) => artId(P.what, k)).join()) {
+      $('which').dataset.of = P.what + l.map(([k]) => artId(P.what, k)).join();
+      $('which').style.setProperty('--a', P.what == 'card' ? '960/612' : '320/384');
+      $('which').innerHTML =
+        (l.length > 1 ? `<button class="every" data-one="">All together</button>` : '') +
+        l
+          .map(
+            ([k]) => `<button data-one="${k}" aria-label="${esc(STATES[k].n)}">${artImg(P.what, k)}</button>`,
+          )
+          .join('');
+      hydrate($('which'));
+      $('which').scrollTo(0, 0);
+      if (l.length == 1) P.which = l[0][0];
+    }
+    for (const b of $('which').children) b.setAttribute('aria-pressed', b.dataset.one == P.which);
+    for (const b of $('sharePaper').children) b.setAttribute('aria-pressed', b.dataset.p == P.paper);
+    $('whichOpt').hidden = map;
+    $('styleOpt').hidden = $('colorOpt').hidden = !map;
+    $('paperOpt').hidden = map || !all || P.clear;
+    $('backOpt').hidden = $('wordsOpt').hidden = !sees;
+    $('clearTip').hidden = !P.clear || !sees;
+    $('frame').classList.toggle('see', P.clear && sees);
+    $('frame').classList.toggle('solo', !map && !(P.clear && sees));
+    $('saveEach').hidden = map || l.length < 2 || !saver;
+    $('saveEach').textContent = `Save all ${l.length} ${w}s one by one`;
+  }
+  $('which').onclick = (e) => {
+    const b = e.target.closest('[data-one]');
+    if (b) {
+      P.which = b.dataset.one;
+      shoot();
+    }
+  };
+  $('sharePaper').onclick = (e) => {
+    const b = e.target.closest('[data-p]');
+    if (b) {
+      P.paper = b.dataset.p;
+      shoot();
+    }
+  };
   async function shoot() {
     const n = ++shot,
       o = $('out');
-    $('frame').classList.toggle('see', P.clear && P.style != 'sign');
-    $('backOpt').hidden = $('wordsOpt').hidden = P.style == 'sign';
-    $('clearTip').hidden = !P.clear || P.style == 'sign';
+    sayWhich();
     $('save').disabled = true;
-    pics =
-      pics ||
-      Promise.all(
-        sorted().map(async ([k, v]) => {
-          const u = Store.small(onMap(first(v)));
-          return [k, u ? await img(u) : null];
-        }),
-      );
-    const states = await pics;
-    if (n != shot) return;
-    const png = P.clear && P.style != 'sign',
-      c = await Look.picture({
-        name: S.name,
-        tally: tally(),
-        states,
-        tint: Look.tint(P.tint),
-        style: P.style,
-        clear: P.clear,
-        words: P.words,
-      }),
+    const map = P.what == 'map';
+    let b;
+    if (!map && P.which) b = await fresh1(P.what, P.which);
+    else {
+      let c,
+        png = P.clear && (!map || P.style != 'sign');
+      if (map) {
+        pics =
+          pics ||
+          Promise.all(
+            sorted().map(async ([k, v]) => {
+              const u = Store.small(onMap(first(v)));
+              return [k, u ? await img(u) : null];
+            }),
+          );
+        const states = await pics;
+        if (n != shot) return;
+        c = await Look.picture({
+          name: S.name,
+          tally: tally(),
+          states,
+          tint: Look.tint(P.tint),
+          style: P.style,
+          clear: P.clear,
+          words: P.words,
+        });
+      } else c = await spread(P.what);
+      if (n != shot) return;
       b = await new Promise((r) => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.93));
-    c.width = 1;
+      c.width = 1;
+    }
     if (n != shot) return;
     blob = b;
     if (url) URL.revokeObjectURL(url);
@@ -3463,25 +3745,42 @@
     o.src = url;
     $('save').disabled = false;
   }
-  $('pic').onclick = async () => {
-    const b = $('pic'),
-      t = b.textContent;
+  async function sharing(b, what) {
+    const t = b.textContent;
     b.textContent = 'Making it';
     pics = null;
+    P.what = what;
+    P.which = '';
     P.style = S.look == 'glass' ? 'glass' : 'sign';
     P.tint = S.tint || '';
     P.clear = false;
+    P.paper = S.paper || 'black';
+    for (const x of document.querySelector('[data-seg=what]').children)
+      x.hidden = x.dataset.v != 'map' && !kept().length;
     for (const [w, v] of [
+      ['what', what],
       ['style', P.style],
       ['back', ''],
     ])
       for (const x of document.querySelector(`[data-seg=${w}]`).children)
         x.setAttribute('aria-pressed', x.dataset.v == v);
+    $('sharePaper').innerHTML = Object.entries(PAPERS)
+      .map(([k, [n, c]]) => `<button data-p="${k}" style="--c:${c}" title="${n}" aria-label="${n}"></button>`)
+      .join('');
     $('tintOpt').innerHTML = swatches('tint', Look.MAPS, P.tint, 'Picture color');
     $('words').checked = P.words;
     await shoot();
     b.textContent = t;
     $('share').showModal();
+  }
+  $('pic').onclick = () => sharing($('pic'), 'map');
+  $('saveKeeps').onclick = () => sharing($('saveKeeps'), 'card');
+  $('saveEach').onclick = () => {
+    const w = P.what;
+    $('share').close();
+    takeView('takeWait');
+    $('takeBox').showModal();
+    make(w);
   };
   $('words').onchange = (e) => {
     P.words = e.target.checked;
@@ -3490,7 +3789,10 @@
   $('shutPic').onclick = () => $('share').close();
   $('save').onclick = async () => {
     try {
-      await saver(`${stem()} map.${blob.type == 'image/png' ? 'png' : 'jpg'}`, blob);
+      await saver(
+        `${stem()} ${P.what == 'map' ? 'map' : (P.which ? STATES[P.which].n + ' ' : '') + (P.what == 'card' ? 'postcard' : 'stamp') + (P.which ? '' : 's')}.${blob.type == 'image/png' ? 'png' : 'jpg'}`,
+        blob,
+      );
       $('save').textContent = 'Saved';
     } catch {
       $('hint').hidden = false;

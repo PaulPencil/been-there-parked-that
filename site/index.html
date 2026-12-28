@@ -29,6 +29,17 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script defer src="map.js"></script>
+    <script defer src="photos.js"></script>
+    <script defer src="stickers.js"></script>
+    <script defer src="art.js"></script>
+    <script defer src="store.js"></script>
+    <script defer src="press.js"></script>
+    <script defer src="look.js"></script>
+    <script defer src="motion.js"></script>
+    <script defer src="road.js"></script>
+    <script defer src="site.js"></script>
+    <script defer src="app.js"></script>
     <link rel="preload" href="/fonts/nationalpark.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/font.css" />
     <link rel="stylesheet" href="/tabs.css" />
@@ -180,6 +191,7 @@
     <nav class="maptabs" aria-label="Maps">
       <a href="/" aria-current="page">My map</a><a href="/2026">My <b>2026</b></a>
     </nav>
+
     <style>
       main {
         max-width: 1360px;
@@ -264,13 +276,23 @@
         fill: none;
         pointer-events: none;
       }
-      #map .cur .edge,
+      #map #ring,
       #map g:focus-visible .edge {
         stroke: var(--ink);
         stroke-width: 4;
       }
-      #map [tabindex]:focus-visible {
+      #map #ring {
+        fill: none;
+        pointer-events: none;
+      }
+      #map [tabindex]:focus {
         outline: none;
+      }
+      #map,
+      #book,
+      #lane,
+      .rail {
+        -webkit-tap-highlight-color: transparent;
       }
       :is(#map, #peek) .base:focus-visible {
         fill: var(--mland2, var(--land2));
@@ -329,14 +351,13 @@
         stroke: var(--bg);
         stroke-width: 1.4;
       }
-      #map .cur .pic {
-        animation: pop 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.3);
-        transform-box: fill-box;
-        transform-origin: 50% 50%;
+      #ring.go {
+        animation: ring 0.28s ease-out;
       }
-      @keyframes pop {
-        40% {
-          transform: scale(1.09);
+      @keyframes ring {
+        from {
+          opacity: 0;
+          stroke-width: 12;
         }
       }
       /* Glass: soft light behind, clear pieces in front */
@@ -372,7 +393,7 @@
         fill: url(#shine);
         pointer-events: none;
       }
-      .glass #map .cur .edge,
+      .glass #map #ring,
       .glass #map g:focus-visible .edge {
         stroke: #fff;
         stroke-width: 4.5;
@@ -392,10 +413,72 @@
           display: none;
         }
       }
+      /* What stands beside the map is a park sign, like the ones along the road: brown board, white line, white words */
       #side figcaption {
-        color: var(--soft);
-        font-size: 16px;
-        margin-top: 8px;
+        display: grid;
+        gap: 2px;
+        margin-top: 14px;
+        line-height: 1.2;
+        text-align: center;
+      }
+      #side figcaption b {
+        font-size: 28px;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+      }
+      @media (min-width: 861px) {
+        .notice {
+          --bg: var(--sign);
+          --ink: #fff;
+          --soft: #f1e2d1;
+          --mark: #fff;
+          --land: #0003;
+          --land2: #ffffff73;
+          position: relative;
+          padding: 26px;
+          margin-bottom: 46px;
+          border-radius: 18px;
+          background: var(--sign);
+          color: #fff;
+          outline: 2.5px solid #fff;
+          outline-offset: -10px;
+        }
+        .notice::before,
+        .notice::after {
+          content: '';
+          position: absolute;
+          top: 100%;
+          width: 15px;
+          height: 40px;
+          background: linear-gradient(#0005, #0000 60%), #7b5433;
+        }
+        .notice::before {
+          left: 19%;
+        }
+        .notice::after {
+          right: 19%;
+        }
+        .notice .sign {
+          background: #fff;
+          border-color: #fff;
+          color: #4a2d13;
+          outline-color: #4a2d13;
+        }
+        .notice .sign:hover {
+          background: #f3e4d2;
+          border-color: #f3e4d2;
+        }
+        .notice :is(img, #photo) {
+          border-radius: 5px;
+        }
+        .notice + .row {
+          margin-top: -20px;
+        }
+        #side.sheet > #card:not(.notice) {
+          padding: 24px;
+          border: 2px solid var(--rule);
+          border-radius: 18px;
+        }
       }
     </style>
     <main>
@@ -2400,11 +2483,21 @@
         padding: 56px 0 8px;
         overflow: hidden;
       }
-      #keeps h2 {
+      #keeps .keepTop {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: end;
+        gap: 2px 14px;
         max-width: 1360px;
         margin: auto;
         padding: 0 clamp(18px, 3.4vw, 52px);
+      }
+      #keeps h2 {
         font-size: clamp(28px, 4vw, 50px);
+      }
+      #saveKeeps {
+        flex: none;
       }
       .rail {
         overflow-x: auto;
@@ -2579,10 +2672,16 @@
         #keeps {
           padding-top: 44px;
         }
+        #keeps h2 {
+          font-size: 25px;
+        }
       }
     </style>
     <section id="keeps" hidden>
-      <h2 data-cut>Postcards</h2>
+      <div class="keepTop">
+        <h2 data-cut>Postcards</h2>
+        <button class="link" id="saveKeeps">Save or share</button>
+      </div>
       <div
         class="rail"
         id="cardRail"
@@ -3110,6 +3209,42 @@
         opacity: 0.6;
         cursor: default;
       }
+      #share > .seg {
+        margin-bottom: 18px;
+      }
+      #which {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-height: 31dvh;
+        overflow: auto;
+        padding: 5px;
+      }
+      #which button {
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        background: var(--land);
+        overflow: hidden;
+      }
+      #which img {
+        display: block;
+        height: 58px;
+        width: auto;
+        aspect-ratio: var(--a);
+      }
+      #which .every {
+        min-height: 58px;
+        padding: 4px 14px;
+        font-weight: 700;
+      }
+      #which [aria-pressed='true'] {
+        outline: 3px solid var(--mark);
+        outline-offset: 2px;
+      }
+      #frame.solo {
+        background: none;
+      }
       #takeLook {
         display: grid;
         gap: 14px;
@@ -3125,6 +3260,16 @@
         }
       }
       @media (max-width: 860px) {
+        #which {
+          flex-wrap: nowrap;
+          max-height: none;
+          overflow: auto hidden;
+          scrollbar-width: none;
+          margin-inline: -5px;
+        }
+        #which button {
+          flex: none;
+        }
         .shot {
           grid-template-columns: 1fr;
         }
@@ -3192,20 +3337,32 @@
       <span id="undoText"></span><button class="link" id="undoGo">Undo</button>
     </div>
     <dialog id="share" aria-labelledby="shareTitle">
-      <h2 id="shareTitle">Your map picture</h2>
+      <h2 id="shareTitle">Save a picture</h2>
+      <div class="seg" data-seg="what" role="group" aria-label="What to save">
+        <button data-v="map">Map</button><button data-v="card">Postcards</button
+        ><button data-v="stamp">Stamps</button>
+      </div>
       <div class="shot">
-        <div id="frame"><img id="out" alt="Preview of your map picture" /></div>
+        <div id="frame"><img id="out" alt="Preview of your picture" /></div>
         <div class="opts">
-          <div class="opt">
+          <div class="opt" id="whichOpt">
+            <b>Which one</b>
+            <div id="which" role="group" aria-label="Which one"></div>
+          </div>
+          <div class="opt" id="styleOpt">
             <b>Style</b>
             <div class="seg" data-seg="style" role="group" aria-label="Style">
               <button data-v="sign">Park sign</button><button data-v="glass">Glass</button
               ><button data-v="map">Just the map</button>
             </div>
           </div>
-          <div class="opt">
+          <div class="opt" id="colorOpt">
             <b>Color</b>
             <div id="tintOpt"></div>
+          </div>
+          <div class="opt" id="paperOpt">
+            <b>Paper</b>
+            <div class="sw" id="sharePaper" role="group" aria-label="Paper color"></div>
           </div>
           <div class="opt" id="backOpt">
             <b>Background</b>
@@ -3222,7 +3379,7 @@
       <p id="hint" style="margin-top: 14px">On a phone, press and hold the picture to save it.</p>
       <div class="row">
         <button class="sign" id="save" hidden>Save the picture</button
-        ><button class="link" id="shutPic">Close</button>
+        ><button class="link" id="saveEach" hidden></button><button class="link" id="shutPic">Close</button>
       </div>
     </dialog>
 
@@ -3337,17 +3494,5 @@
       </div>
       <div class="row" id="bigRow"></div>
     </dialog>
-
-    <script src="map.js"></script>
-    <script src="photos.js"></script>
-    <script src="stickers.js"></script>
-    <script src="art.js"></script>
-    <script src="store.js"></script>
-    <script src="press.js"></script>
-    <script src="look.js"></script>
-    <script src="motion.js"></script>
-    <script src="road.js"></script>
-    <script src="site.js"></script>
-    <script src="app.js"></script>
   </body>
 </html>

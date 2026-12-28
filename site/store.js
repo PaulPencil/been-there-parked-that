@@ -246,7 +246,7 @@ const Store = (() => {
     tidy(id);
     return tx('p', 'readwrite', (s) => s.delete(id)).catch(() => {});
   };
-  const small = (p) => (p ? p.src || T.get(vid(p)) || '' : '');
+  const small = (p) => (p ? p.sm || p.src || T.get(vid(p)) || '' : '');
   async function thumb(p) {
     if (!p || p.src || T.has(vid(p))) return small(p);
     const r = await get(p.id);
@@ -476,6 +476,12 @@ const Store = (() => {
       return file.slice(s, s + e[1]);
     };
   }
+  // The photo as it is stored, for the helper that draws postcards. Cropped or turned ones come as an address instead
+  const raw = async (p, big) => {
+    if (p.src || p.c || p.o) return big || p.src ? large(p) : thumb(p);
+    const r = await get(p.id);
+    return r && new Blob([big ? r.b : r.s], { type: 'image/jpeg' });
+  };
   const peek = (p) => p.src || B.get(vid(p)) || '';
   return {
     HANDS,
@@ -491,6 +497,7 @@ const Store = (() => {
     peek,
     drop,
     get,
+    raw,
     thumb,
     small,
     large,
