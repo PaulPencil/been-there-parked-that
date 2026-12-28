@@ -207,7 +207,7 @@ const Store = (() => {
     return p;
   };
   const ids = () => tx('p', 'readonly', (s) => s.getAllKeys()).catch(() => null);
-  // The RV's own photo is kept inside the map itself
+  // The cover photo is kept inside the map itself
   async function dataUrl(file) {
     const [im, done] = await opened(file);
     let b;

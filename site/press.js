@@ -76,7 +76,7 @@ const Press = (() => {
   async function page(html, look, defs, w) {
     const h = w * 1.25,
       box = document.implementation.createHTMLDocument('').createElement('div');
-    box.innerHTML = `<div id="book" class="${look.fade ? 'fade' : ''}" data-paper="${look.paper}" style="width:${w}px;font:500 18px/1.5 'National Park',sans-serif">${html}</div>`;
+    box.innerHTML = `<div id="book" class="${look.fade ? 'fade' : ''}${look.dye ? ' dyed dry' : ''}" data-paper="${look.paper}" style="${look.dye ? `--skin:${look.dye};` : ''}width:${w}px;font:500 18px/1.5 'National Park',sans-serif">${html}</div>`;
     // Some road-sign drawings carry leftover notes from drawing programs, which a strict picture file won't accept
     for (const e of box.querySelectorAll('svg *'))
       for (const a of [...e.attributes])
@@ -101,9 +101,9 @@ const Press = (() => {
           `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">${body}</foreignObject></svg>`,
         ),
     );
-    const grain = await load(await data(new URL('tex/page.webp', document.baseURI).href, true)).catch(
-        () => null,
-      ),
+    const grain = await load(
+        await data(new URL(look.dye ? 'tex/leather.webp' : 'tex/page.webp', document.baseURI).href, true),
+      ).catch(() => null),
       c = document.createElement('canvas');
     c.width = w;
     c.height = h;
@@ -112,10 +112,10 @@ const Press = (() => {
     for (let i = 0; i < (look.slow ? 3 : 1); i++) {
       if (i) await new Promise((r) => setTimeout(r, 60 * i));
       g.globalCompositeOperation = 'source-over';
-      g.fillStyle = look.color;
+      g.fillStyle = look.dye || look.color;
       g.fillRect(0, 0, w, h);
       if (grain) {
-        g.globalCompositeOperation = 'soft-light';
+        g.globalCompositeOperation = look.dye ? 'hard-light' : 'soft-light';
         g.drawImage(grain, 0, 0, w, h);
         g.globalCompositeOperation = 'source-over';
       }

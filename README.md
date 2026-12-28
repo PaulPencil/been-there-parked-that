@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://been-there-parked-that.paulio.workers.dev"><img src="https://been-there-parked-that.paulio.workers.dev/readme/hero-2.jpg" width="100%" alt="Been there, parked that. Every state you’ve been to, in your own photos. A handmade photo album lies open on a 1920 road map, with a postcard from Oregon and old stamps."></a>
+  <a href="https://been-there-parked-that.paulio.workers.dev"><img src="https://been-there-parked-that.paulio.workers.dev/readme/hero-3.jpg" width="100%" alt="Been there, parked that. Every state you’ve been to, in your own photos. A handmade photo album lies open on a 1920 road map, with a postcard from Florida and old stamps."></a>
 </p>
 
 <p align="center">
@@ -7,30 +7,32 @@
 </p>
 <p align="center"><b><a href="https://been-there-parked-that.paulio.workers.dev">been-there-parked-that.paulio.workers.dev</a></b><br><a href="#pocket">Put it on your phone</a> &nbsp;|&nbsp; <a href="#hood">Look under the hood</a></p>
 
-Name a map after your RV, your car or your family, add photos from your trips, and every state you've been to fills with your own picture. All of those photos also go into an album that looks like somebody made it at the kitchen table.
+Name your album, add photos from your trips, and every state you've been to fills with your own picture. All of those photos also go into an album that looks like somebody made it at the kitchen table.
 
 <p align="center"><img src="https://been-there-parked-that.paulio.workers.dev/readme/plates.webp" width="100%" alt="Four license plates. Free: always, no account needed. 50 states: Alaska and Hawaii too. Zero cloud: photos are saved on your device. Offline: works at any campsite."></p>
 
-<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/road-desert.svg" width="100%" alt=""></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/drive-desert.svg" width="100%" alt=""></p>
 
-<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/steps-2.webp" width="100%" alt="How it works. An album page with three taped-in pictures of the site. Name your map. Add photos and slide each one into its state. Watch the map fill up."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/steps-3.webp" width="100%" alt="How it works. An album page with three taped-in pictures of the site. Name your album and pick your colors. Add photos and slide each one into its state. Watch the map fill up."></p>
 
 Add a whole trip at once if you like. Photos that remember where they were taken go to the right state by themselves, and the site asks about the ones that don't.
 
-<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/road-forest.svg" width="100%" alt=""></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/drive-forest.svg" width="100%" alt=""></p>
 
-<p align="center"><img src="https://been-there-parked-that.paulio.workers.dev/readme/album.webp" width="100%" alt="The album. The album opening and turning its pages: a cloth cover tied with cord, a 1920 road map inside the cover, then pages for New York, Maine, Virginia and Tennessee."></p>
+<p align="center"><img src="https://been-there-parked-that.paulio.workers.dev/readme/album-2.webp" width="100%" alt="The album. The album opening and turning its pages: a cloth cover tied with cord, a 1920 road map inside the cover, then pages for New York, Maine, Vermont, Kentucky, Virginia, North Carolina, Tennessee and Illinois."></p>
+
+Pick the color of the map and of the album cover, and choose a solid map or a glass one.
 
 The pages lay themselves out around the shape of each photo. If you want to fuss with them, you can: drag photos around, crop or flip them, add road-sign stickers and tape, and pick one of five papers.
 
-<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/cards.webp" width="100%" alt="Greetings from New York, Arizona and Utah postcards, above a row of engraved state stamps."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/cards-2.webp" width="100%" alt="Greetings from New York, Arizona and Utah postcards, above a row of engraved state stamps."></p>
 
 The postcards and stamps are printed from your own pictures. Every state you visit gets a stamp.
 
-<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/road-mountains.svg" width="100%" alt=""></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/drive-mountains.svg" width="100%" alt=""></p>
 
 <a id="pocket"></a>
-<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/phones.webp" width="100%" alt="In your pocket. Three phones showing the map, a photo cut to the shape of Utah, and an album page."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/phones-2.webp" width="100%" alt="In your pocket. Three phones showing the map, a photo cut to the shape of Utah, and an album page."></p>
 
 Open [the site](https://been-there-parked-that.paulio.workers.dev) on your phone, then:
 
@@ -42,13 +44,15 @@ Open [the site](https://been-there-parked-that.paulio.workers.dev) on your phone
 
 After that it opens without a signal.
 
-<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/share.webp" width="100%" alt="Pass it around. Album pages fanned out behind the cover, with a label that says 8 by 10 PDF."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/share-3.webp" width="100%" alt="Pass it around. Album pages fanned out behind the cover, with a label that says 8 by 10 PDF."></p>
 
 Save the whole album as a PDF with 8 x 10 inch pages, ready to email or print. Or save the pages as pictures for Facebook and family texts.
 
-<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/road-coast.svg" width="100%" alt=""></p>
+The map saves as a picture too, in your colors: a road sign, a sheet of glass, or the map alone. The last two can have a see-through background.
 
-<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/privacy.webp" width="100%" alt="House rules. A park sign. Take only pictures. Upload nothing. No account to make. Photos never leave the device. No ads, no cookies, no tracking. Works with no signal."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/drive-coast.svg" width="100%" alt=""></p>
+
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/privacy-2.webp" width="100%" alt="House rules. A park sign. Take only pictures. Upload nothing. No account to make. Photos never leave the device. No ads, no cookies, no tracking. Works with no signal."></p>
 
 Photos are stored on your own phone or computer. The site has nowhere to send them, and its [security rules](site/_headers) stop the page from sending anything to anyone else.
 
@@ -63,6 +67,7 @@ Plain HTML, CSS and JavaScript. No framework, no server code, nothing to install
 | --- | --- |
 | [`index.html`](site/index.html) | The page and its styles |
 | [`app.js`](site/app.js) | The map, the album, the stickers and the photo adjuster |
+| [`look.js`](site/look.js) | Colors, the glass map, and the picture of the map you save |
 | [`store.js`](site/store.js) | Shrinks photos, reads their date and place, saves them in IndexedDB, makes backups |
 | [`enc.js`](site/enc.js) | A worker that packs photos beside the page, so it stays smooth |
 | [`art.js`](site/art.js) | Draws the large-letter postcards and engraved stamps on a canvas |
@@ -100,6 +105,6 @@ Change the version name (`parked-...`) in `site/sw.js`. Phones keep a copy of th
 
 ### Thanks to
 
-The U.S. National Archives and the National Park Service for the sample photos and road signs, Rand McNally for the 1920 road map, the U.S. Census Bureau for the state lines, and the people who made the fonts and icons. The full list is in [`licenses.txt`](site/licenses.txt).
+Carol M. Highsmith, who gave her photographs of America to the public through the Library of Congress. The U.S. National Archives and the National Park Service for more sample photos and the road signs, Rand McNally for the 1920 road map, the U.S. Census Bureau for the state lines, and the people who made the fonts and icons. The full list is in [`licenses.txt`](site/licenses.txt).
 
-<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/camp.svg" width="100%" alt="An RV parked by a campfire under the stars. Safe travels."></p>
+<p><img src="https://been-there-parked-that.paulio.workers.dev/readme/camp-2.svg" width="100%" alt="A tent and a small car by a campfire under the stars. Safe travels."></p>

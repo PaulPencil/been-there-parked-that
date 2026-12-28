@@ -1,8 +1,5 @@
-// Sample photos, all public domain: U.S. National Archives and National Park Service. [picture, width / height]
+// Sample photos, all public domain: Carol M. Highsmith (Library of Congress), U.S. National Archives and National Park Service. [picture, width / height]
 const PHOTOS={
-rig:["photos/rig.jpg",1.611],
-NY:["photos/NY.jpg",1.493],
-UT:["photos/UT.jpg",1.552],
 UT2:["photos/UT2.jpg",1.546],
 AZ:["photos/AZ.jpg",1.552],
 CA:["photos/CA.jpg",1.957],
@@ -19,5 +16,22 @@ VA:["photos/VA.jpg",1.282],
 UT3:["photos/UT3.jpg",1.345],
 OR2:["photos/OR2.jpg",1.345],
 AZ2:["photos/AZ2.jpg",1.345],
-SD2:["photos/SD2.jpg",1.345]
+SD2:["photos/SD2.jpg",1.345],
+NY:["photos/NY.jpg",1.505],
+MT:["photos/MT.jpg",1.446],
+ID:["photos/ID.jpg",1.340],
+NC:["photos/NC.jpg",0.882],
+TX:["photos/TX.jpg",1.505],
+MO:["photos/MO.jpg",0.727],
+IL:["photos/IL.jpg",1.302],
+KS:["photos/KS.jpg",1.282],
+NE:["photos/NE.jpg",1.022],
+OK:["photos/OK.jpg",1.288],
+WI:["photos/WI.jpg",1.239],
+FL:["photos/FL.jpg",0.849],
+AK:["photos/AK.jpg",1.556],
+HI:["photos/HI.jpg",1.294],
+VT:["photos/VT.jpg",1.279],
+KY:["photos/KY.jpg",1.329],
+NV:["photos/NV.jpg",1.292]
 };

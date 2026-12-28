@@ -25,7 +25,7 @@
       content="Fill a map of the U.S. with photos from your own trips and turn them into a photo album. Free, no account, and your photos stay on your device."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://been-there-parked-that.paulio.workers.dev/icons/share-2.jpg" />
+    <meta property="og:image" content="https://been-there-parked-that.paulio.workers.dev/icons/share-3.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -219,34 +219,34 @@
         width: 100%;
         touch-action: manipulation;
       }
-      #map path {
+      :is(#map, #peek) path {
         stroke: var(--bg);
         stroke-width: 1.6;
         stroke-linejoin: round;
       }
-      #map .base {
-        fill: var(--land);
+      :is(#map, #peek) .base {
+        fill: var(--mland, var(--land));
         cursor: pointer;
         transition: fill 0.15s;
       }
-      #map .base:hover {
-        fill: var(--land2);
+      :is(#map, #peek) .base:hover {
+        fill: var(--mland2, var(--land2));
       }
       #map g {
         cursor: pointer;
       }
-      #map .flat {
-        fill: var(--sign);
+      :is(#map, #peek) .flat {
+        fill: var(--mflat, var(--sign));
       }
-      #map g text {
-        fill: #fff;
+      :is(#map, #peek) g text {
+        fill: var(--mon, #fff);
         font:
           700 19px 'National Park',
           sans-serif;
         text-anchor: middle;
         pointer-events: none;
       }
-      #map .edge {
+      :is(#map, #peek) .edge {
         fill: none;
         pointer-events: none;
       }
@@ -258,8 +258,8 @@
       #map [tabindex]:focus-visible {
         outline: none;
       }
-      #map .base:focus-visible {
-        fill: var(--land2);
+      :is(#map, #peek) .base:focus-visible {
+        fill: var(--mland2, var(--land2));
         stroke: var(--ink);
         stroke-width: 3;
       }
@@ -283,40 +283,59 @@
         left: 0;
         bottom: -3px;
         height: 3px;
-        background: var(--mark);
+        background: var(--mflat, var(--mark));
         transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
       }
-      #rig {
+      #pin {
         position: absolute;
-        bottom: 6px;
-        width: 52px;
-        height: 40px;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: var(--mark);
+        bottom: 3px;
+        width: 34px;
+        color: var(--mflat, var(--mark));
         transform: translateX(-50%);
         transition: left 0.8s cubic-bezier(0.16, 1, 0.3, 1);
       }
-      #rig svg {
+      #pin svg {
         display: block;
-        width: 46px;
-        margin: auto;
+        width: 34px;
         fill: currentColor;
       }
-      #rig.honk svg {
-        animation: honk 0.4s;
+      /* Glass: soft light behind, clear pieces in front */
+      #pane {
+        border-radius: 26px;
       }
-      @keyframes honk {
-        30% {
-          transform: translateY(-5px);
-        }
-        60% {
-          transform: none;
-        }
-        80% {
-          transform: translateY(-2px);
-        }
+      .glass #pane {
+        padding: clamp(10px, 2.2vw, 30px);
+        background: var(--wash);
+        margin-bottom: 12px;
+      }
+      .glass #map {
+        filter: drop-shadow(0 6px 9px #0005);
+      }
+      .glass :is(#map, #peek) path {
+        stroke: #ffffffb8;
+        stroke-width: 1.5;
+      }
+      .glass :is(#map, #peek) .base {
+        fill: url(#ice);
+      }
+      .glass :is(#map, #peek) .base:hover,
+      .glass :is(#map, #peek) .base:focus-visible {
+        fill: url(#iceUp);
+      }
+      .glass :is(#map, #peek) .flat {
+        fill: #ffffff9c;
+      }
+      .glass :is(#map, #peek) g text {
+        fill: #1d1f1a;
+      }
+      .glass :is(#map, #peek) .gloss {
+        fill: url(#shine);
+        pointer-events: none;
+      }
+      .glass #map .cur .edge,
+      .glass #map g:focus-visible .edge {
+        stroke: #fff;
+        stroke-width: 4.5;
       }
       #side img,
       #photo {
@@ -335,7 +354,7 @@
         <h1 id="title">Been there, parked that</h1>
         <p id="count"></p>
         <p id="intro">
-          Fill the map with photos from your own trips, and it makes you an album. Dolly is a made-up RV, to
+          Fill the map with photos from your own trips, and it makes you an album. This one is a sample, to
           show you how it looks.
         </p>
         <div class="acts">
@@ -348,26 +367,23 @@
         </div>
       </header>
       <section id="atlas" aria-label="Map">
-        <svg
-          id="map"
-          viewBox="0 0 975 610"
-          role="group"
-          aria-label="Map of the United States. Choose a state."
-        ></svg>
+        <div id="pane">
+          <svg
+            id="map"
+            viewBox="0 0 975 610"
+            role="group"
+            aria-label="Map of the United States. Choose a state."
+          ></svg>
+        </div>
         <div id="road">
           <i></i
-          ><button id="rig" aria-label="Honk">
-            <svg viewBox="0 5 30 19" aria-hidden="true">
+          ><span id="pin" aria-hidden="true"
+            ><svg viewBox="0 0 24 24">
               <path
-                d="M23,9V8h-1V7h-1V6H1v1H0v9h17v-5h1v-1h4L23,9z M12,13H3v-3h1V9h7v1h1V13z M21,9h-4V7h3v1h1V9z"
-              />
-              <path
-                d="M24,11h-5v1h-1v5H0v4h4v-1h1v-1h1v-1h3v1h1v1h1v1h10v-1h1v-1h1v-1h3v1h1v1h1v1h2v-3L24,11z M25,16h-5v-3h1l1-1l3,3V16z"
-              />
-              <circle cx="7.5" cy="21.5" r="2" />
-              <circle cx="24.5" cy="21.5" r="2" />
-            </svg>
-          </button>
+                fill-rule="evenodd"
+                d="M12 1.6C7.5 1.6 4 5.1 4 9.5c0 5.6 6.6 11.7 7.4 12.5a.9.9 0 0 0 1.2 0C13.4 21.2 20 15.1 20 9.5 20 5.1 16.5 1.6 12 1.6Zm0 11a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Z"
+              /></svg
+          ></span>
         </div>
       </section>
 
@@ -443,7 +459,7 @@
           align-items: center;
         }
         @media (max-width: 600px) {
-          #map g text {
+          :is(#map, #peek) g text {
             display: none;
           }
         }
@@ -458,9 +474,11 @@
           #head h1 {
             font-size: 52px;
           }
-          #map {
-            width: calc(100% + 20px);
+          #pane {
             margin-inline: -10px;
+          }
+          .glass #pane {
+            border-radius: 20px;
           }
           #side {
             margin-top: 26px;
@@ -546,13 +564,13 @@
         border-radius: 7px;
         background: linear-gradient(
           90deg,
-          #5d2520,
-          #77322b 2%,
-          #6a2b25 48%,
-          #3c1512 50%,
-          #6a2b25 52%,
-          #77322b 98%,
-          #5d2520
+          var(--e1, #5d2520),
+          var(--e2, #77322b) 2%,
+          var(--e3, #6a2b25) 48%,
+          var(--e4, #3c1512) 50%,
+          var(--e3, #6a2b25) 52%,
+          var(--e2, #77322b) 98%,
+          var(--e1, #5d2520)
         );
         box-shadow:
           0 2px 3px #0006,
@@ -617,12 +635,29 @@
         box-shadow:
           0 2px 4px #0007,
           5px 4px 0 -1px #cfc6ae,
-          8px 7px 0 -2px #6a2b25,
+          8px 7px 0 -2px var(--e3, #6a2b25),
           0 26px 38px -12px #0009;
         cursor: pointer;
       }
       .page.cover::after {
         display: none;
+      }
+      .dyed {
+        --e1: color-mix(in srgb, var(--skin) 80%, #000);
+        --e2: color-mix(in srgb, var(--skin) 92%, #fff);
+        --e3: color-mix(in srgb, var(--skin) 92%, #000);
+        --e4: color-mix(in srgb, var(--skin) 52%, #000);
+        --e5: color-mix(in srgb, var(--skin) 46%, #000);
+      }
+      .dyed .page.cover {
+        background:
+          url(tex/trim.webp) 0 0/100% 100%,
+          url(tex/leather.webp) 0 0/100% 100%,
+          var(--skin);
+        background-blend-mode: normal, hard-light;
+      }
+      .dyed.dry .page.cover {
+        background: url(tex/trim.webp) 0 0/100% 100%;
       }
       .gilt {
         position: absolute;
@@ -654,7 +689,7 @@
         height: 49cqw;
         padding: 1.3cqw;
         border-radius: 1cqw;
-        background: #3a110e;
+        background: var(--e5, #3a110e);
         box-shadow:
           inset 0 1cqw 2cqw #000c,
           0 0.3cqw 0 #a3564c88;
@@ -1147,6 +1182,61 @@
       #tools p {
         color: var(--soft);
       }
+      .sw {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .sw button,
+      .sw .any {
+        position: relative;
+        display: block;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 2px solid var(--soft);
+        border-radius: 8px;
+        background: var(--c);
+        cursor: pointer;
+      }
+      .sw [aria-pressed='true'],
+      .sw .any[data-on='true'] {
+        outline: 3px solid var(--mark);
+        outline-offset: 3px;
+      }
+      .sw .any:not([data-on='true']) {
+        background: conic-gradient(from 30deg, #d8483a, #e8b530, #5aa657, #2b8fb0, #5a59a8, #b84f86, #d8483a);
+      }
+      .sw .any input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .sw .any:focus-within {
+        outline: 3px solid var(--mark);
+        outline-offset: 3px;
+      }
+      .opt {
+        display: grid;
+        gap: 9px;
+      }
+      #peek {
+        display: none;
+      }
+      #covers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-top: 16px;
+      }
+      #covers span {
+        font-weight: 700;
+        margin-right: 6px;
+      }
       #papers {
         display: flex;
         flex-wrap: wrap;
@@ -1155,8 +1245,8 @@
         margin-top: 16px;
       }
       #papers button {
-        width: 52px;
-        height: 52px;
+        width: 44px;
+        height: 44px;
         border: 2px solid var(--soft);
         border-radius: 8px;
         background: var(--c);
@@ -1238,8 +1328,20 @@
           font-size: 16px;
           line-height: 1.2;
         }
-        #papers span {
+        #papers span,
+        #covers span {
           flex-basis: 100%;
+        }
+        #peek {
+          display: block;
+          width: min(100%, 300px);
+          margin: -4px auto;
+          pointer-events: none;
+        }
+        .glass #peek {
+          padding: 10px;
+          border-radius: 14px;
+          background: var(--wash);
         }
         .tick {
           margin-left: 0;
@@ -1349,7 +1451,13 @@
         }
         #book::before {
           inset: -6px -7px -7px;
-          background: linear-gradient(90deg, #5d2520, #77322b 5%, #6a2b25 94%, #5d2520);
+          background: linear-gradient(
+            90deg,
+            var(--e1, #5d2520),
+            var(--e2, #77322b) 5%,
+            var(--e3, #6a2b25) 94%,
+            var(--e1, #5d2520)
+          );
         }
         #book .page,
         #book .page.l {
@@ -1400,6 +1508,7 @@
         <div id="tools"></div>
         <div id="mixes"></div>
         <div id="kit"></div>
+        <div id="covers"></div>
         <div id="papers">
           <label class="tick"><input type="checkbox" id="faded" checked />Old photo colors</label>
         </div>
@@ -1411,8 +1520,9 @@
     </section>
     <footer>
       <p id="sampleNote">
-        A sample trip with made-up captions. The photos are public domain, from the U.S. National Archives and
-        the National Park Service. The road map is Rand McNally’s, from 1920.
+        A sample trip with made-up captions. The photos are public domain: Carol M. Highsmith’s at the Library
+        of Congress, plus the U.S. National Archives and the National Park Service. The road map is Rand
+        McNally’s, from 1920.
       </p>
       <div id="mineNote" hidden>
         <p id="where"></p>
@@ -1690,10 +1800,10 @@
         stroke-linejoin: round;
       }
       :is(#stage, #mini) .o {
-        fill: var(--land);
+        fill: var(--mland, var(--land));
       }
       #mini .f {
-        fill: var(--sign);
+        fill: var(--mflat, var(--sign));
       }
       :is(#stage, #mini) .edge {
         fill: none;
@@ -1821,10 +1931,68 @@
           margin-bottom: 8px;
         }
       }
+      #share {
+        width: min(1080px, calc(100vw - 24px));
+      }
+      #share h2 {
+        font-size: 32px;
+        margin-bottom: 14px;
+      }
+      .shot {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+        gap: 18px 30px;
+        align-items: center;
+      }
+      .opts {
+        display: grid;
+        gap: 18px;
+      }
+      .opts .tick {
+        margin: 0;
+      }
+      #frame {
+        border-radius: 6px;
+        overflow: hidden;
+        background: var(--land);
+      }
+      #frame.see {
+        background: repeating-conic-gradient(#c9cdc3 0 25%, #fff 0 50%) 0 0/26px 26px;
+      }
       #out {
         display: block;
         width: 100%;
-        border-radius: 4px;
+        max-height: 66dvh;
+        object-fit: contain;
+      }
+      #save:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      #takeLook {
+        display: grid;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      @media (max-width: 600px) {
+        .opts [data-seg='style'] {
+          display: grid;
+          grid-template-columns: repeat(3, auto);
+        }
+        .opts [data-seg='style'] button {
+          padding: 4px 6px;
+        }
+      }
+      @media (max-width: 860px) {
+        .shot {
+          grid-template-columns: 1fr;
+        }
+        #out {
+          max-height: 40dvh;
+        }
+        .opts {
+          gap: 14px;
+        }
       }
       dialog .row {
         margin-top: 16px;
@@ -1851,6 +2019,21 @@
       }
     </style>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <linearGradient id="ice" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="800" y2="640">
+        <stop stop-color="#fff" stop-opacity=".56" />
+        <stop offset=".5" stop-color="#fff" stop-opacity=".2" />
+        <stop offset="1" stop-color="#fff" stop-opacity=".42" />
+      </linearGradient>
+      <linearGradient id="iceUp" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="800" y2="640">
+        <stop stop-color="#fff" stop-opacity=".78" />
+        <stop offset="1" stop-color="#fff" stop-opacity=".6" />
+      </linearGradient>
+      <linearGradient id="shine" x1="0" y1="0" x2=".8" y2="1">
+        <stop stop-color="#fff" stop-opacity=".5" />
+        <stop offset=".36" stop-color="#fff" stop-opacity=".08" />
+        <stop offset=".38" stop-color="#fff" stop-opacity="0" />
+        <stop offset="1" stop-color="#fff" stop-opacity=".12" />
+      </linearGradient>
       <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
         <stop stop-color="#f7dc92" />
         <stop offset=".4" stop-color="#d39a2c" />
@@ -1867,8 +2050,34 @@
     <div id="undo" role="status" hidden>
       <span id="undoText"></span><button class="link" id="undoGo">Undo</button>
     </div>
-    <dialog id="share" aria-label="Your picture">
-      <img id="out" alt="Your map as a park sign" />
+    <dialog id="share" aria-labelledby="shareTitle">
+      <h2 id="shareTitle">Your map picture</h2>
+      <div class="shot">
+        <div id="frame"><img id="out" alt="Preview of your map picture" /></div>
+        <div class="opts">
+          <div class="opt">
+            <b>Style</b>
+            <div class="seg" data-seg="style" role="group" aria-label="Style">
+              <button data-v="sign">Park sign</button><button data-v="glass">Glass</button
+              ><button data-v="map">Just the map</button>
+            </div>
+          </div>
+          <div class="opt">
+            <b>Color</b>
+            <div id="tintOpt"></div>
+          </div>
+          <div class="opt" id="backOpt">
+            <b>Background</b>
+            <div class="seg" data-seg="back" role="group" aria-label="Background">
+              <button data-v="">Filled in</button><button data-v="1">See-through</button>
+            </div>
+            <p id="clearTip" hidden>You can lay this one over a photo, a slide or a shirt.</p>
+          </div>
+          <label class="tick" id="wordsOpt"
+            ><input type="checkbox" id="words" checked />Show the name and count</label
+          >
+        </div>
+      </div>
       <p id="hint" style="margin-top: 14px">On a phone, press and hold the picture to save it.</p>
       <div class="row">
         <button class="sign" id="save" hidden>Save the picture</button
@@ -1916,6 +2125,7 @@
     <dialog id="takeBox" aria-labelledby="takeTitle">
       <h2 id="takeTitle">Save or share the album</h2>
       <div id="takePick">
+        <div id="takeLook"></div>
         <div class="picks">
           <button id="takePdf">
             <b>The whole album</b><span>One PDF to email or print. Pages are 8 x 10 inches.</span></button
@@ -1988,6 +2198,7 @@
     <script src="art.js"></script>
     <script src="store.js"></script>
     <script src="press.js"></script>
+    <script src="look.js"></script>
     <script src="site.js"></script>
     <script src="app.js"></script>
   </body>

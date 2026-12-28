@@ -9,33 +9,40 @@
 
   // The sample trip
   const T = [
-    ['NY', 'June 2019', 'First trip out, and nobody wanted to leave.'],
+    ['NY', 'June 2019', 'Niagara Falls. We got soaked and loved it.'],
     ['ME', 'September 2019', 'It rained all week and nobody cared.'],
+    ['VT', 'October 2019', 'We held our breath all the way across.'],
+    ['KY', 'June 2020', 'Even the barns are fancy here.'],
     ['VA', 'August 2020', 'Stony Man. Worth every step.'],
-    ['NC'],
+    ['NC', 'October 2020', 'Cape Hatteras. The stripes go on forever.'],
     ['TN', 'May 2021', 'Cades Cove, before anyone else was up.'],
+    ['IL', 'July 2021', 'Route 66. No gas, but great photos.'],
+    ['MO', 'July 2021', 'Yes, we rode to the top.'],
+    ['WI', 'September 2021', 'Cheese curds for lunch. Again.'],
     ['MN', 'October 2021', 'So loud we had to shout.'],
     ['SD', 'May 2022', 'Horsethief Lake. Site 14 is the one you want.', ['SD', 'SD2']],
     ['WY', 'July 2022', 'Smells like eggs. Worth it.'],
-    ['MT'],
-    ['ID'],
-    [
-      'UT',
-      'September 2022',
-      'That’s us, coming down out of Escalante. Carol got out to take it.',
-      ['UT', 'UT2', 'UT3'],
-    ],
+    ['UT', 'September 2022', 'Bryce Canyon at first light. Carol said I told you so.', ['UT2', 'UT3']],
     ['AZ', 'October 2022', 'North Rim. Half the people, twice the quiet.', ['AZ', 'AZ2']],
+    ['MT', 'August 2022', 'The quietest lake I ever heard.'],
     ['CO', 'October 2022', 'Mesa Verde. We stayed until they closed the gate.'],
+    ['NV', 'November 2022', 'Not one tree for an hour.'],
+    ['TX', 'March 2023', 'Big Bend. That cloud followed us all day.'],
+    ['OK', 'May 2023', 'A round barn. No corners to sweep.'],
+    ['KS', 'June 2023', 'Wheat all the way to the sky.'],
+    ['NE', 'August 2023', 'They all faced the same way. So did we.'],
     ['NM', 'October 2023', 'Two days on the Gila. More horses than cars.'],
-    ['NV'],
+    ['ID', 'May 2024', 'Every hill greener than the last.'],
     ['CA', 'June 2024', 'Tioga Road, the week it opened.'],
     ['OR', 'July 2024', 'Followed these three all the way around Crater Lake.', ['OR', 'OR2']],
+    ['FL', 'February 2025', 'Nobody checked the time.'],
+    ['AK', 'July 2025', 'A river made of ice.'],
     ['WA', 'August 2025', 'Up above the fog in the Olympics.'],
+    ['HI', 'December 2025', 'Hold on to your hat.'],
   ];
   const SAMPLE = {
-    name: 'Dolly',
-    photo: PHOTOS.rig[0],
+    name: 'My memories',
+    photo: PHOTOS.VA[0],
     paper: 'black',
     states: {},
     loose: [],
@@ -47,34 +54,29 @@
         ['pencil:tree', 17, 62, -6, 22],
         ['pencil:tree', 27, 72, 5, 15],
       ],
-      'NY:0': [['campfire', 90, 51, 8, 16]],
       'ME:0': [['lighthouse', 10, 91, -8, 16]],
-      'VA:0': [['trailhead', 12, 92, -9, 17]],
+      'VA:0': [['trailhead', 14, 112, -9, 17]],
       'TN:0': [
         ['pencil:heart', 88, 12, 9, 16],
         ['coffee', 90, 93, 8, 15],
       ],
-      'MN:0': [['fishing', 12, 8, -8, 17]],
+      'MN:0': [['fishing', 89, 35, 8, 17]],
       'SD:0': [['canoe-access', 87, 41, 7, 17]],
-      'WY:0': [['photography', 89, 92, 8, 16]],
-      'UT:0': [['gas-station', 84, 17, 8, 16]],
-      'UT:1': [
-        ['falling-rocks', 86, 22, 9, 23],
-        ['pencil:arrow', 14, 66, 28, 22],
-      ],
-      'AZ:0': [['rattlesnakes', 88, 103, 8, 22]],
-      'CO:0': [['star-gazing', 88, 36, 8, 17]],
+      'WY:0': [['photography', 14, 112, -8, 16]],
+      'UT:0': [['falling-rocks', 84, 17, 8, 20]],
+      'AZ:0': [['rattlesnakes', 17, 82, -6, 22]],
+      'CO:0': [['star-gazing', 10, 93, -8, 17]],
       'NM:0': [
         ['horseback-riding', 14, 47, -8, 19],
         ['star', 88, 19, 10, 15],
       ],
-      'CA:0': [['bear-viewing', 87, 20, -7, 22]],
+      'CA:0': [['bear-viewing', 11, 95, -7, 21]],
       'OR:0': [
         ['ice-cream', 24, 55, -8, 16],
         ['pencil:sun', 84, 88, 0, 22],
       ],
-      'WA:0': [['deer-viewing', 86, 91, 7, 21]],
-      back: [['trailer-site', 80, 104, 6, 20]],
+      'WA:0': [['deer-viewing', 90, 49, 7, 20]],
+      back: [['campground', 80, 104, 6, 20]],
     },
   };
   for (const k in SAMPLE.deco) SAMPLE.deco[k] = SAMPLE.deco[k].map(([s, x, y, r, z]) => ({ s, x, y, r, z }));
@@ -145,13 +147,17 @@
     const n = Object.keys(S.states).length;
     return n
       ? `${n} of 50 states${span() ? ', ' + span() : ''}`
-      : 'No states yet. Add photos, or tap a state you drove to.';
+      : 'No states yet. Add photos, or tap a state you’ve been to.';
   };
 
   function draw(fresh) {
     const n = Object.keys(S.states).length,
       o = own();
+    const d = mode == 'setup' ? D : S,
+      glass = d.look == 'glass';
+    dress(d);
     $('map').innerHTML =
+      '<g id="mapg">' +
       Object.entries(STATES)
         .filter(([k]) => !S.states[k])
         .map(
@@ -164,14 +170,16 @@
           const m = STATES[k],
             [x, y, X, Y] = m.b,
             u = Store.small(onMap(first(v)));
-          return `<g data-k="${k}" class="${k == fresh ? 'new ' : ''}${k == cur ? 'cur' : ''}" tabindex="0" role="button" aria-label="${m.n}">${u ? `<clipPath id="c${k}"><path d="${m.d}"/></clipPath><image href="${esc(u)}" x="${x}" y="${y}" width="${X - x}" height="${Y - y}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>` : `<path class="flat" d="${m.d}"/>${m.a > 2500 ? `<text x="${m.c[0]}" y="${m.c[1] + 7}">${k}</text>` : ''}`}<path class="edge" d="${m.d}"/></g>`;
+          return `<g data-k="${k}" class="${k == fresh ? 'new ' : ''}${k == cur ? 'cur' : ''}" tabindex="0" role="button" aria-label="${m.n}">${u ? `<clipPath id="c${k}"><path d="${m.d}"/></clipPath><image href="${esc(u)}" x="${x}" y="${y}" width="${X - x}" height="${Y - y}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/>` : `<path class="flat" d="${m.d}"/>${m.a > 2500 ? `<text x="${m.c[0]}" y="${m.c[1] + 7}">${k}</text>` : ''}`}${glass && u ? `<path class="gloss" d="${m.d}"/>` : ''}<path class="edge" d="${m.d}"/></g>`;
         })
-        .join('');
+        .join('') +
+      '</g>';
+    peek();
     $('title').textContent = o ? S.name : 'Been there, parked that';
     $('head').classList.toggle('site', !o);
-    $('count').textContent = (o ? '' : 'Dolly’s map: ') + tally();
+    $('count').textContent = (o ? '' : 'Sample map: ') + tally();
     const at = `${3 + (n / 50) * 94}%`;
-    $('rig').style.left = at;
+    $('pin').style.left = at;
     $('road').firstElementChild.style.width = at;
     $('states').hidden = $('mineNote').hidden = !o;
     $('sampleNote').hidden = $('intro').hidden = o;
@@ -199,7 +207,7 @@
     book();
   };
 
-  // Beside the map: the RV, or the state you picked
+  // Beside the map: the cover photo, or the state you picked
   function side() {
     const o = own(),
       el = $('side'),
@@ -207,7 +215,14 @@
     $('head').lastElementChild.hidden = mode == 'setup';
     el.className = cur || mode ? 'sheet' : '';
     if (mode == 'setup')
-      el.innerHTML = `<div id="card"><h2>Name your map</h2><label>Your RV, car or family name<input type="text" id="rvName" maxlength="16" autocomplete="off" value="${esc(mine ? mine.name : '')}" placeholder="Dolly, The Millers"></label>${rigPhoto ? `<img id="photo" src="${esc(rigPhoto)}" alt=""><button class="step" id="adjRig">${icon('crop')}Adjust photo</button>` : ''}${pick(rigPhoto, rigPhoto ? 'Change the photo' : 'Add a photo for the cover')}<div class="row"><button class="sign" id="ok">Start the map</button><button class="link" id="no">Not now</button></div></div>`;
+      el.innerHTML = `<div id="card"><h2>${mine ? 'Your album' : 'Name your album'}</h2><label>What is it called?<input type="text" id="rvName" maxlength="28" autocomplete="off" value="${esc(mine ? mine.name : '')}" placeholder="My memories"></label><svg id="peek" viewBox="0 0 975 610" aria-hidden="true"></svg><div class="opt"><b>Map color</b>${swatches('dtint', Look.MAPS, D.tint, 'Map color')}</div><div class="opt"><b>Map style</b><div class="seg" data-seg="dlook" role="group" aria-label="Map style">${[
+        ['', 'Solid'],
+        ['glass', 'Glass'],
+      ]
+        .map(([v, n]) => `<button data-v="${v}" aria-pressed="${(D.look || '') == v}">${n}</button>`)
+        .join(
+          '',
+        )}</div></div><div class="opt"><b>Album cover color</b>${swatches('dskin', Look.SKINS, D.skin, 'Album cover color')}</div>${rigPhoto ? `<img id="photo" src="${esc(rigPhoto)}" alt=""><button class="step" id="adjRig">${icon('crop')}Adjust photo</button>` : ''}${pick(rigPhoto, rigPhoto ? 'Change the cover photo' : 'Add a photo for the cover')}<div class="row"><button class="sign" id="ok">${mine ? 'Done' : 'Start the map'}</button><button class="link" id="no">Not now</button></div></div>`;
     else if (mode == 'loose') {
       const L = S.loose.slice(0, 24);
       el.innerHTML = `<div id="card"><h2>${S.loose.length == 1 ? 'Where was this?' : 'Where were these?'}</h2><p>${S.loose.length == 1 ? 'This photo doesn’t say which state.' : 'These photos don’t say which state. Tap any from a different state to leave them out for now.'}</p><div id="pickers">${L.map((p) => `<button data-p="${esc(p.id)}" aria-pressed="true" aria-label="Photo"><img src="${esc(Store.small(p))}" alt=""></button>`).join('')}</div><label>State<select id="toState"><option value="">Choose a state</option>${Object.entries(
@@ -227,7 +242,7 @@
         (o && u
           ? `<div id="shape">${inShape(cur, u)}</div><button class="step" id="adj">${icon('crop')}Adjust photo</button>` +
             (n > 1
-              ? `<div><p id="topTip"><b>Which photo goes on the map?</b> All ${n} are in the album.</p><div id="tops" role="group" aria-labelledby="topTip">${v.pics.map((p, i) => `<button data-top="${esc(p.id)}" aria-pressed="${p == first(v)}" aria-label="Photo ${i + 1}"><img data-id="${esc(p.id)}" alt=""></button>`).join('')}</div></div>`
+              ? `<div><p id="topTip"><b>Which photo goes on the map?</b> ${n == 2 ? 'Both' : 'All ' + n} are in the album.</p><div id="tops" role="group" aria-labelledby="topTip">${v.pics.map((p, i) => `<button data-top="${esc(p.id)}" aria-pressed="${p == first(v)}" aria-label="Photo ${i + 1}"><img data-id="${esc(p.id)}" alt=""></button>`).join('')}</div></div>`
               : '')
           : u
             ? `<img id="photo" src="${esc(u)}" alt="">`
@@ -241,7 +256,7 @@
       el.innerHTML =
         (S.photo ? `<figure><img src="${esc(S.photo)}" alt="${esc(S.name)}"></figure>` : '') +
         (o
-          ? `<div class="row">${S.loose.length ? `<button class="link" id="sort">${S.loose.length == 1 ? '1 photo needs a state' : S.loose.length + ' photos need a state'}</button>` : ''}<button class="link" id="edit">${S.photo ? 'Change name or photo' : 'Change name or add a photo'}</button></div>`
+          ? `<div class="row">${S.loose.length ? `<button class="link" id="sort">${S.loose.length == 1 ? '1 photo needs a state' : S.loose.length + ' photos need a state'}</button>` : ''}<button class="link" id="edit">Change name, colors or cover</button></div>`
           : '');
     const t = $('tops');
     if (t) {
@@ -279,12 +294,106 @@
     side();
     book();
   }
+  // Little squares of color to pick from, with one that opens the device's own color picker
+  const swatches = (n, list, val, what) =>
+    `<div class="sw" data-sw="${n}" role="group" aria-label="${what}">${list.map(([v, t, c]) => `<button data-c="${v}" style="--c:${c}" title="${t}" aria-label="${t}" aria-pressed="${(val || '') == v}"></button>`).join('')}${((own) => `<label class="any" title="Any color" data-on="${own}" style="--c:${own ? val : '#fff'}"><input type="color" value="${own ? val : '#4a7fb5'}" aria-label="Any color"></label>`)(!!val && !list.some(([v]) => v == val))}</div>`;
+  const mark = (w, v) => {
+    for (const b of w.querySelectorAll('[data-c]')) b.setAttribute('aria-pressed', b.dataset.c == v);
+    const a = w.querySelector('.any'),
+      own = !!v && ![...w.querySelectorAll('[data-c]')].some((b) => b.dataset.c == v);
+    a.dataset.on = own;
+    a.style.setProperty('--c', own ? v : '#fff');
+  };
+  let D = {};
+  // On a phone the form covers the map, so the form carries a small copy
+  function peek() {
+    const p = $('peek');
+    if (p)
+      p.innerHTML = $('map').innerHTML.replace(
+        / (tabindex|role|aria-label|data-k|id="mapg")(="[^"]*")?/g,
+        '',
+      );
+  }
+  const PICK = {
+    dtint: (v) => {
+      D.tint = v;
+      draw();
+    },
+    dskin: (v) => {
+      D.skin = v;
+      dress(D);
+    },
+    skin: (v) => {
+      S.skin = v;
+      keep();
+      book();
+      dress(S);
+    },
+    tint: (v) => {
+      P.tint = v;
+      shoot();
+    },
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sw] [data-c]'),
+      g = e.target.closest('[data-seg] [data-v]');
+    if (b) {
+      const w = b.closest('[data-sw]');
+      PICK[w.dataset.sw](b.dataset.c);
+      mark(w, b.dataset.c);
+    }
+    if (g) {
+      const w = g.closest('[data-seg]');
+      for (const x of w.children) x.setAttribute('aria-pressed', x == g);
+      ({
+        dlook: (v) => {
+          D.look = v;
+          draw();
+        },
+        style: (v) => {
+          P.style = v;
+          shoot();
+        },
+        back: (v) => {
+          P.clear = !!v;
+          shoot();
+        },
+      })[w.dataset.seg](g.dataset.v);
+    }
+  });
+  document.addEventListener('input', (e) => {
+    const w = e.target.type == 'color' && e.target.closest('[data-sw]');
+    if (!w) return;
+    const v = Look.hex(e.target.value);
+    mark(w, v);
+    clearTimeout(mark.t);
+    mark.t = setTimeout(() => PICK[w.dataset.sw](v), 60);
+  });
+  // Puts the chosen colors on the page. With none chosen, the page keeps the colors it always had
+  function dress(d) {
+    const r = document.documentElement.style,
+      set = (k, v) => (v ? r.setProperty(k, v) : r.removeProperty(k)),
+      t = Look.hex(d.tint),
+      k = Look.hex(d.skin),
+      m = Look.mix;
+    set('--mland', t && `light-dark(${m(t, '#ffffff', 0.78)},${m(t, '#20251f', 0.66)})`);
+    set('--mland2', t && `light-dark(${m(t, '#ffffff', 0.6)},${m(t, '#20251f', 0.45)})`);
+    const n = t && Look.lum(t) < 0.09 ? m(t, '#ffffff', 0.3) : t;
+    set('--mflat', t && `light-dark(${t},${n})`);
+    set('--mon', t && `light-dark(${Look.on(t)},${Look.on(n)})`);
+    document.documentElement.classList.toggle('glass', d.look == 'glass');
+    set('--wash', d.look == 'glass' && Look.css(Look.tint(t)));
+    $('book').classList.toggle('dyed', !!k);
+    set('--skin', k);
+  }
   function begin(sure) {
     if (!sure && !mine && window.beforeStart && window.beforeStart(() => begin(true))) return;
     mode = 'setup';
     cur = null;
+    D = { tint: (mine || {}).tint || '', look: (mine || {}).look || '', skin: (mine || {}).skin || '' };
     rigPhoto = mine ? mine.photo : '';
     rigRaw = mine ? mine.rig || (mine.photo ? { src: mine.photo } : null) : null;
+    draw();
     side();
     $('rvName').focus({ preventScroll: small() });
   }
@@ -615,6 +724,9 @@
         };
         mine.name = $('rvName').value.trim() || 'Our travels';
         mine.photo = rigPhoto || '';
+        mine.tint = D.tint;
+        mine.look = D.look;
+        mine.skin = D.skin;
         if (rigRaw && (rigRaw.c || rigRaw.o)) mine.rig = rigRaw;
         else delete mine.rig;
         S = mine;
@@ -897,7 +1009,7 @@
     if (kind == 'pencil')
       return `<h3 class="hand" style="left:${x}cqw;top:${y - 2}cqw;width:${w}cqw;font-size:${penSize(n).toFixed(1)}cqw;rotate:-2.5deg">${esc(n)}</h3><div class="ul" style="left:${x}cqw;top:${(y - 1.5 + penSize(n) * 0.94).toFixed(1)}cqw;width:44cqw">${doodle('line')}</div>`;
     if (kind == 'label') {
-      const f = Math.min(9.4, (w - 6 * W.length) / n.length / 0.83);
+      const f = Math.min(W.length > 1 ? 6.9 : 9.4, (w - 6 * W.length) / n.length / 0.83);
       return `<h3 class="labels" style="left:${x}cqw;top:${y + 1}cqw;font-size:${f.toFixed(2)}cqw">${W.map((t, i) => `<span style="--c:${['#8f1f1a', '#1d3d63', '#1c4a33', '#191919'][hash(k) % 4]};rotate:${rnd(k + i, 1.6).toFixed(1)}deg">${esc(t)}</span>`).join(' ')}</h3>`;
     }
     const L = n.length > 9 && W.length > 1 ? W : [n],
@@ -989,7 +1101,7 @@
     } else {
       const typed = kind != 'cut',
         N = STATES[L.s].n,
-        two = kind == 'cut' && N.length > 9 && N.includes(' ');
+        two = N.includes(' ') && (kind == 'label' || (kind == 'cut' && N.length > 9));
       h =
         lettering(kind, L.s, 6, 6, kind == 'pencil' ? 80 : 86, flip) +
         (kind == 'pencil' ? date(53, 5 + penSize(N) * 0.94, -2.5) : date(7, two ? 28.2 : 23.5, -1.5)) +
@@ -1007,6 +1119,17 @@
     }
     return h;
   }
+  const halves = (n) => {
+    const w = n.split(' ');
+    if (n.length < 11 || w.length < 2) return [n];
+    let b = null;
+    for (let i = 1; i < w.length; i++) {
+      const p = [w.slice(0, i).join(' '), w.slice(i).join(' ')],
+        m = Math.max(p[0].length, p[1].length);
+      if (!b || m < b[0]) b = [m, p];
+    }
+    return b[1];
+  };
   function page(i, left, L = leaves[i]) {
     if (!L || L.gap) return `<article class="page none${left ? ' l' : ''}"></article>`;
     let h = '',
@@ -1014,19 +1137,22 @@
     const n = Object.keys(S.states).length;
     if (L.k == 'cover') {
       c = ' cover';
-      const f = Math.min(27, (104 / Math.max(3, S.name.length)) * 1.28);
+      const nm = halves(S.name),
+        f = Math.min(nm[1] ? 13.6 : 27, (104 / Math.max(3, ...nm.map((t) => t.length))) * 1.28);
       h =
-        `<div class="gilt" style="top:${S.photo ? 14 : 34}cqw"><h3 style="font-size:${f.toFixed(1)}cqw">${esc(S.name)}</h3></div>` +
+        `<div class="gilt" style="top:${S.photo ? (nm[1] ? 11.5 : 14) : nm[1] ? 28 : 34}cqw"><h3 style="font-size:${f.toFixed(1)}cqw">${nm.map(esc).join('<br>')}</h3></div>` +
         (S.photo ? `<div class="inset"><img src="${esc(S.photo)}" alt=""></div>` : '') +
         `<p class="gilt" style="top:${S.photo ? 101 : 72}cqw">${esc(span() || (own() ? 'Our travels' : ''))}</p>`;
     } else if (L.k == 'map') c = ' road';
-    else if (L.k == 'title')
+    else if (L.k == 'title') {
+      const nm = halves(S.name),
+        z = Math.min(nm[1] ? 15.5 : 26, 150 / Math.max(5, ...nm.map((t) => t.length)));
       h =
-        `<p class="hand" style="left:8cqw;top:9cqw;font-size:9cqw;rotate:-2deg">This book belongs to</p><h3 class="hand" style="left:8cqw;top:17cqw;width:86cqw;font-size:${Math.min(26, 150 / Math.max(5, S.name.length)).toFixed(1)}cqw;rotate:-2.5deg">${esc(S.name)}</h3><div class="ul" style="left:9cqw;top:${(18 + Math.min(26, 150 / Math.max(5, S.name.length))).toFixed(1)}cqw;width:62cqw">${doodle('line')}</div>${n ? note(`${n} ${n == 1 ? 'state' : 'states'} so far.${50 - n ? ` ${50 - n} to go.` : ' That’s all of them.'}`, S.photo ? 5 : 16, S.photo ? 98 : 58, S.photo ? 60 : 68, 20, true, -2) : ''}` +
+        `<p class="hand" style="left:8cqw;top:${nm[1] ? 6 : 9}cqw;font-size:${nm[1] ? 7.6 : 9}cqw;rotate:-2deg">Photo album</p>${nm.map((t, i) => `<h3 class="hand" style="left:8cqw;top:${((nm[1] ? 13.5 : 17) + i * z * 0.98).toFixed(1)}cqw;width:86cqw;font-size:${z.toFixed(1)}cqw;rotate:-2.5deg">${esc(t)}</h3>`).join('')}<div class="ul" style="left:9cqw;top:${((nm[1] ? 14 : 18) + nm.length * z).toFixed(1)}cqw;width:62cqw">${doodle('line')}</div>${n ? note(`${n} ${n == 1 ? 'state' : 'states'} so far.${50 - n ? ` ${50 - n} to go.` : ' That’s all of them.'}`, S.photo ? 5 : 16, S.photo ? 98 : 58, S.photo ? 60 : 68, 20, true, -2) : ''}` +
         (S.photo
           ? `<div class="print" style="${box(32, 50, 58, 53)};--r:3deg;--q:-5deg;cursor:auto"><span class="face instant"><img src="${esc(S.photo)}" alt="" style="left:2.6cqw;top:2.6cqw;width:52.8cqw;height:41.8cqw"></span><img class="tp" src="tex/tape0.webp" alt=""></div>`
           : '');
-    else if (L.k == 'stamps') {
+    } else if (L.k == 'stamps') {
       const l = sorted(),
         q = n <= 9 ? 3 : n <= 16 ? 4 : n <= 25 ? 5 : n <= 36 ? 6 : 7,
         w = (86 - 2 * (q - 1)) / q - 0.05;
@@ -1595,6 +1721,7 @@
     kraft: ['Kraft', '#c3a075'],
     white: ['White', '#f4f4f1'],
   };
+  $('covers').innerHTML = '<span>Cover</span>' + swatches('skin', Look.SKINS, '', 'Cover color');
   $('papers').insertAdjacentHTML(
     'afterbegin',
     '<span>Paper</span>' +
@@ -1627,7 +1754,6 @@
   const KIT = [
     'campfire',
     'campground',
-    'trailer-site',
     'trailhead',
     'fishing',
     'canoe-access',
@@ -1698,6 +1824,7 @@
     for (const b of $('papers').querySelectorAll('[data-paper]'))
       b.setAttribute('aria-pressed', b.dataset.paper == (S.paper || 'black'));
     $('faded').checked = S.fade !== false;
+    mark($('covers').querySelector('[data-sw]'), S.skin || '');
   }
   $('mixes').onclick = (e) => {
     const k = e.target.dataset.mix;
@@ -1906,6 +2033,7 @@
         fade: S.fade !== false,
         color: getComputedStyle($('book')).getPropertyValue('--paper').trim() || '#24241f',
         find: findPic,
+        dye: L.k == 'cover' && Look.hex(S.skin),
         slow: !window.ENC,
       },
       defsOf(),
@@ -1933,9 +2061,26 @@
     if (busy) return;
     const two = !small() && !closed();
     $('takeOne').firstElementChild.textContent = two ? 'These two pages' : 'This page';
+    $('takeLook').innerHTML =
+      `<div class="opt"><b>Cover</b>${swatches('skin', Look.SKINS, S.skin, 'Cover color')}</div><div class="opt"><b>Pages</b><div class="sw" id="takePaper" role="group" aria-label="Page color">${Object.entries(
+        PAPERS,
+      )
+        .map(
+          ([k, [n, c]]) =>
+            `<button data-p="${k}" style="--c:${c}" title="${n}" aria-label="${n}" aria-pressed="${k == (S.paper || 'black')}"></button>`,
+        )
+        .join('')}</div></div>`;
     takeView('takePick');
     $('takeBox').showModal();
   };
+  $('takeLook').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-p]');
+    if (!b) return;
+    S.paper = b.dataset.p;
+    keep();
+    book();
+    for (const x of $('takePaper').children) x.setAttribute('aria-pressed', x == b);
+  });
   $('takeBox').addEventListener('close', () => making++);
   for (const b of document.querySelectorAll('[data-shut]')) b.onclick = () => $('takeBox').close();
   async function make(kind) {
@@ -2057,34 +2202,6 @@
   $('takePdf').onclick = () => make('pdf');
   $('takeOne').onclick = () => make('one');
   $('takeAll').onclick = () => make('all');
-  // The horn still works
-  let ac;
-  $('rig').onclick = () => {
-    const r = $('rig');
-    r.classList.remove('honk');
-    void r.offsetWidth;
-    r.classList.add('honk');
-    try {
-      ac = ac || new AudioContext();
-      ac.resume();
-      for (const s of [0, 0.2])
-        for (const f of [349, 440]) {
-          const o = ac.createOscillator(),
-            g = ac.createGain(),
-            t = ac.currentTime + s;
-          o.type = 'sawtooth';
-          o.frequency.value = f;
-          g.gain.setValueAtTime(0, t);
-          g.gain.linearRampToValueAtTime(0.05, t + 0.02);
-          g.gain.setValueAtTime(0.05, t + 0.11);
-          g.gain.linearRampToValueAtTime(0, t + 0.15);
-          o.connect(g).connect(ac.destination);
-          o.start(t);
-          o.stop(t + 0.16);
-        }
-    } catch {}
-  };
-
   // The picture: their map as a park entrance sign, 1500 x 1200
   const img = (s) =>
     new Promise((r) => {
@@ -2093,102 +2210,75 @@
       i.onerror = () => r(null);
       i.src = s;
     });
-  async function picture() {
-    const F = '"National Park", sans-serif';
-    try {
-      await document.fonts.load('800 120px "National Park"');
-    } catch {}
-    const c = document.createElement('canvas');
-    c.width = 1500;
-    c.height = 1200;
-    const g = c.getContext('2d');
-    g.fillStyle = '#5a3819';
-    g.fillRect(0, 0, 1500, 1200);
-    g.strokeStyle = '#fff';
-    g.lineWidth = 7;
-    g.beginPath();
-    g.roundRect(30, 30, 1440, 1140, 46);
-    g.stroke();
-    g.fillStyle = '#fff';
-    let z = 150;
-    do g.font = `800 ${z}px ${F}`;
-    while (g.measureText(S.name).width > 1290 && (z -= 5) > 50);
-    g.fillText(S.name, 92, 196);
-    g.save();
-    g.translate(92, 236);
-    g.scale(1.35, 1.35);
-    g.lineJoin = 'round';
-    g.strokeStyle = '#5a3819';
-    g.lineWidth = 1.6;
-    for (const k in STATES)
-      if (!S.states[k]) {
-        const p = new Path2D(STATES[k].d);
-        g.fillStyle = '#7b5633';
-        g.fill(p);
-        g.stroke(p);
-      }
-    for (const [k, v] of sorted()) {
-      const m = STATES[k],
-        p = new Path2D(m.d),
-        [x, y, X, Y] = m.b,
-        w = X - x,
-        h = Y - y,
-        u = Store.small(onMap(first(v))),
-        im = u && (await img(u));
-      if (im) {
-        g.save();
-        g.clip(p);
-        const s = Math.max(w / im.width, h / im.height);
-        g.drawImage(
-          im,
-          x + w / 2 - (im.width * s) / 2,
-          y + h / 2 - (im.height * s) / 2,
-          im.width * s,
-          im.height * s,
-        );
-        g.restore();
-      } else {
-        g.fillStyle = '#fff';
-        g.fill(p);
-        if (m.a > 2500) {
-          g.fillStyle = '#5a3819';
-          g.font = `700 20px ${F}`;
-          g.textAlign = 'center';
-          g.fillText(k, m.c[0], m.c[1] + 7);
-          g.textAlign = 'left';
-        }
-      }
-      g.stroke(p);
-    }
-    g.restore();
-    g.fillStyle = '#fff';
-    g.font = `700 42px ${F}`;
-    g.fillText(tally(), 92, 1112);
-    g.save();
-    g.translate(1268, 1036);
-    g.scale(4.6, 4.6);
-    for (const p of document.querySelectorAll('#rig path')) g.fill(new Path2D(p.getAttribute('d')));
-    for (const x of [7.5, 24.5]) {
-      g.beginPath();
-      g.arc(x, 21.5, 2, 0, 7);
-      g.fill();
-    }
-    g.restore();
-    return c;
+  let blob,
+    url = '',
+    pics = null,
+    shot = 0;
+  const P = { style: '', tint: '', clear: false, words: true };
+  async function shoot() {
+    const n = ++shot,
+      o = $('out');
+    $('frame').classList.toggle('see', P.clear && P.style != 'sign');
+    $('backOpt').hidden = $('wordsOpt').hidden = P.style == 'sign';
+    $('clearTip').hidden = !P.clear || P.style == 'sign';
+    $('save').disabled = true;
+    pics =
+      pics ||
+      Promise.all(
+        sorted().map(async ([k, v]) => {
+          const u = Store.small(onMap(first(v)));
+          return [k, u ? await img(u) : null];
+        }),
+      );
+    const states = await pics;
+    if (n != shot) return;
+    const png = P.clear && P.style != 'sign',
+      c = await Look.picture({
+        name: S.name,
+        tally: tally(),
+        states,
+        tint: Look.tint(P.tint),
+        style: P.style,
+        clear: P.clear,
+        words: P.words,
+      }),
+      b = await new Promise((r) => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.93));
+    c.width = 1;
+    if (n != shot) return;
+    blob = b;
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(b);
+    o.src = url;
+    $('save').disabled = false;
   }
-  let blob;
   $('pic').onclick = async () => {
-    $('pic').textContent = 'Making it';
-    const c = await picture();
-    $('out').src = c.toDataURL('image/jpeg', 0.93);
-    blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.93));
-    $('pic').textContent = 'Get the picture';
+    const b = $('pic'),
+      t = b.textContent;
+    b.textContent = 'Making it';
+    pics = null;
+    P.style = S.look == 'glass' ? 'glass' : 'sign';
+    P.tint = S.tint || '';
+    P.clear = false;
+    for (const [w, v] of [
+      ['style', P.style],
+      ['back', ''],
+    ])
+      for (const x of document.querySelector(`[data-seg=${w}]`).children)
+        x.setAttribute('aria-pressed', x.dataset.v == v);
+    $('tintOpt').innerHTML = swatches('tint', Look.MAPS, P.tint, 'Picture color');
+    $('words').checked = P.words;
+    await shoot();
+    b.textContent = t;
     $('share').showModal();
+  };
+  $('words').onchange = (e) => {
+    P.words = e.target.checked;
+    shoot();
   };
   $('shutPic').onclick = () => $('share').close();
   $('save').onclick = async () => {
     try {
-      await saver('our-map.jpg', blob);
+      await saver(`${stem()} map.${blob.type == 'image/png' ? 'png' : 'jpg'}`, blob);
       $('save').textContent = 'Saved';
     } catch {
       $('hint').hidden = false;
@@ -2344,7 +2434,10 @@
       if (j.kind != 'rv-map' || !j.map) throw 0;
       const m = j.map,
         n = {
-          name: str(m.name, 16) || 'Our travels',
+          name: str(m.name, 28) || 'Our travels',
+          tint: Look.hex(m.tint),
+          skin: Look.hex(m.skin),
+          look: m.look == 'glass' ? 'glass' : '',
           photo: jpegUrl.test(m.photo) ? m.photo : '',
           paper: PAPERS[m.paper] ? m.paper : 'black',
           states: {},
